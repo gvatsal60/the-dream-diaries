@@ -254,7 +254,7 @@ $('replayBtn2').addEventListener('click', replay);
 
 /* ---------- 5b. Small ask: she picks place and date/time, you get notified ----------
    Same approach as the portfolio contact form: POST FormData to a Formspree
-   endpoint and ask for JSON. The endpoint is injected at build time. */
+   endpoint (the form's action) and ask for JSON. */
 var meetForm = $('meetForm');
 var meetSubmit = $('meetSubmit');
 var meetError = $('meetError');
@@ -263,7 +263,7 @@ var meetReplyText = $('meetReplyText');
 var meetTime = $('meetTime');
 var SUBMIT_LABEL = meetSubmit.textContent;
 
-// Endpoint is usable only after the build replaced the placeholder with a real URL
+// Only send when the form action is a real https endpoint
 function meetEndpoint() {
   var url = meetForm.getAttribute('action') || '';
   return /^https:\/\//.test(url) ? url : '';
@@ -322,7 +322,7 @@ meetForm.addEventListener('submit', function(event) {
   var time = meetTime.value;
   var endpoint = meetEndpoint();
   if (!endpoint) {
-    // Local preview without CONTACT_URL: show the reply, nothing is sent
+    // No endpoint configured: show the reply, nothing is sent
     console.info('Meet form: no endpoint configured, submission not sent (preview mode).');
     showMeetThanks(place, time);
     return;
