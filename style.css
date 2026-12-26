@@ -196,7 +196,6 @@ button:focus-visible, .card:focus-visible { outline: 2px solid var(--pink); outl
 .meet-value { font-family: var(--serif); font-size: 1.2rem; color: var(--cream); }
 .meet-hint { margin-top: 12px; font-size: .85rem; color: var(--muted); font-weight: 300; }
 .meet-actions { display: flex; flex-direction: column; align-items: center; gap: 12px; }
-.meet-actions .ghost { margin-top: 0; }
 .meet-actions.done { display: none; }
 .meet-reply {
   opacity: 0; transform: translateY(16px); visibility: hidden;
@@ -209,7 +208,6 @@ button:focus-visible, .card:focus-visible { outline: 2px solid var(--pink); outl
 }
 .meet-send { display: inline-block; text-decoration: none; }
 .meet-send[hidden] { display: none; }
-@media (min-width: 520px) { .meet-actions { flex-direction: row; justify-content: center; } }
 
 /* ---------- Closing ---------- */
 .closing { padding-bottom: 130px; }
