@@ -31,10 +31,12 @@
   var ctx = canvas.getContext('2d');
   var particles = [];
   var running = false;
+  var rafId = 0;                               // pending animation frame, if any
   var dpr = Math.min(window.devicePixelRatio || 1, 2);
   var COLORS = ['246,193,217', '201,184,255', '255,244,230'];
 
   function resize() {
+    if (!ctx) return;                          // no 2D context: skip sparkles, keep the page working
     canvas.width = window.innerWidth * dpr;
     canvas.height = window.innerHeight * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -51,7 +53,7 @@
 
   // Burst of sparkles from a point (used when the secret is revealed)
   function burst(x, y) {
-    if (reduceMotion) return;
+    if (reduceMotion || !ctx) return;
     for (var i = 0; i < 40; i++) {
       var a = Math.random() * Math.PI * 2, sp = 1 + Math.random() * 3.2;
       particles.push({
@@ -64,6 +66,7 @@
   }
 
   function frame() {
+    rafId = 0;
     if (!running) return;
     ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
     if (!reduceMotion && particles.length < 45 && Math.random() < 0.12) particles.push(ambient());
@@ -79,9 +82,13 @@
       ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
       ctx.fill();
     }
-    requestAnimationFrame(frame);
+    rafId = requestAnimationFrame(frame);
   }
-  function start() { if (!running) { running = true; requestAnimationFrame(frame); } }
+  function start() {
+    if (!ctx) return;
+    running = true;
+    if (!rafId) rafId = requestAnimationFrame(frame);   // never queue a second loop
+  }
 
   // Pause the loop when the tab is hidden to save battery
   document.addEventListener('visibilitychange', function () {
@@ -130,30 +137,49 @@
   }
 
   $('enterBtn').addEventListener('click', function () {
+    replayId++;                               // cancel any replay still in progress
     body.classList.remove('locked');          // unlock scrolling
     requestAnimationFrame(function () { scrollToId('queen'); });
   });
 
   secretBtn.addEventListener('click', function () {
     secretMsg.classList.add('show');
+    secretMsg.setAttribute('aria-hidden', 'false');
     secretBtn.setAttribute('aria-expanded', 'true');
     secretBtn.disabled = true;
     var r = secretMsg.getBoundingClientRect();
     burst(r.left + r.width / 2, r.top + r.height / 2);
   });
 
+  /* Replay: scroll back to the top first, and only then reset reveals and lock the page. */
+  var replayId = 0;
+
+  function finishReplay(id) {
+    if (id !== replayId) return;              // user pressed Enter again meanwhile
+    if (io) {
+      document.querySelectorAll('.reveal').forEach(function (el) {
+        el.classList.remove('in');
+        io.observe(el);
+      });
+    }                                          // without IntersectionObserver everything stays visible
+    body.classList.add('locked');
+    window.scrollTo(0, 0);
+  }
+
   function replay() {
+    var id = ++replayId;
     secretMsg.classList.remove('show');
+    secretMsg.setAttribute('aria-hidden', 'true');
     secretBtn.disabled = false;
     secretBtn.setAttribute('aria-expanded', 'false');
-    document.querySelectorAll('.reveal').forEach(function (el) {
-      el.classList.remove('in');
-      if (io) io.observe(el);
-    });
+    if (window.scrollY <= 1) { finishReplay(id); return; }
     window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
-    // Re-lock once we are back at the top
-    var wait = reduceMotion ? 50 : 900;
-    setTimeout(function () { window.scrollTo(0, 0); body.classList.add('locked'); }, wait);
+    var waited = 0;
+    var timer = setInterval(function () {      // poll until the scroll really reaches the top
+      waited += 100;
+      if (id !== replayId) { clearInterval(timer); return; }
+      if (window.scrollY <= 1 || waited >= 4000) { clearInterval(timer); finishReplay(id); }
+    }, 100);
   }
   $('replayBtn').addEventListener('click', replay);
   $('replayBtn2').addEventListener('click', replay);
@@ -166,7 +192,10 @@
   function createPad() {
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
-    var ac = new AC();
+    try { return buildPad(new AC()); } catch (e) { return null; }   // construction can throw
+  }
+
+  function buildPad(ac) {
     var master = ac.createGain();
     master.gain.value = 0;
     var filter = ac.createBiquadFilter();
