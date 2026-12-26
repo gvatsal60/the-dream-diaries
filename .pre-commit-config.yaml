@@ -1,5 +1,6 @@
-# Canonical pre-commit configuration - identical across all repositories and branches.
-# Managed by gvatsal60/.github; keep in sync when hooks are added or upgraded.
+# Canonical pre-commit configuration, managed by gvatsal60/.github.
+# Identical to the canonical file EXCEPT for repository-specific overrides, marked
+# "repo-specific override" below. Keep them when syncing hooks from the canonical file.
 repos:
   # Syncs pre-commit dependencies with the latest versions.
   - repo: https://github.com/mxr/sync-pre-commit-deps
@@ -106,6 +107,9 @@ repos:
     rev: "v1.0.5"
     hooks:
       - id: csslint
+        # repo-specific override: CSSLint (2016) cannot parse modern CSS (custom properties, svh, grid fr units)
+        # and its parse errors cannot be suppressed, so the site stylesheet is excluded.
+        exclude: ^style\.css$
   # Nbstripout for stripping output from Jupyter Notebooks
   - repo: https://github.com/kynan/nbstripout
     rev: "0.9.2"
