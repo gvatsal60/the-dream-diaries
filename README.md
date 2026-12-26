@@ -14,14 +14,31 @@ Fonts (Poppins, Playfair Display) load from Google Fonts. If offline, system fon
 
 Open `index.html` in a browser, or run `python3 -m http.server` in this folder and visit http://localhost:8000.
 
+## Build
+
+```sh
+make build   # copies the site into dist/
+make serve   # build and preview at http://localhost:8000
+make zip     # dist/ packaged as sapno-ki-rani-<version>.zip
+make clean
+```
+
 ## Deploy on GitHub Pages
 
-1. Create a GitHub repository and push these files to the `main` branch (at the repository root, so `index.html` is at the top level).
-2. In the repository, open **Settings → Pages**.
-3. Under **Build and deployment**, set **Source** to "Deploy from a branch". Choose branch `main` and folder `/ (root)`, then save.
-4. After a minute the site is live at `https://<your-username>.github.io/<repository-name>/`.
+Deployment is automated by `.github/workflows/pages.yml`.
+
+1. In the repository, open **Settings -> Pages** and set **Source** to **GitHub Actions** (one-time).
+2. Push to `master`. The workflow builds and publishes the site at `https://<your-username>.github.io/<repository-name>/`.
 
 All asset paths are relative, so it works under a repository sub-path.
+
+## Releases
+
+Tag a version and push it. `.github/workflows/release.yml` creates a GitHub Release with the zip attached:
+
+```sh
+git tag v1.0.0 && git push origin v1.0.0
+```
 
 ## Notes
 
