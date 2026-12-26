@@ -12,7 +12,7 @@ Fonts (Poppins, Playfair Display) load from Google Fonts. If offline, system fon
 
 ## Run locally
 
-Open `index.html` in a browser, or run `python3 -m http.server` in this folder and visit http://localhost:8000.
+Open `index.html` in a browser, or run `python3 -m http.server` in this folder and visit <http://localhost:8000>.
 
 ## Build
 

@@ -1,13 +1,10 @@
 # Creates a GitHub Release with a downloadable zip when a version tag (v*) is pushed.
 name: Release
-
 on:
   push:
     tags: ['v*']
-
 permissions:
   contents: write
-
 jobs:
   release:
     runs-on: ubuntu-latest
