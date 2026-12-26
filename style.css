@@ -1,0 +1,219 @@
+/* ==========================================================
+   Sapno Ki Rani — styles
+   Mobile-first. Palette: midnight blue/purple + pastel pink/lavender
+   ========================================================== */
+
+:root {
+  --midnight: #0b0b2b;
+  --indigo: #1a1446;
+  --purple: #2e1a5e;
+  --pink: #f6c1d9;
+  --lavender: #c9b8ff;
+  --cream: #fff4e6;
+  --text: #ece8ff;
+  --muted: #b9b2dc;
+  --glass: rgba(255, 255, 255, 0.07);
+  --glass-border: rgba(255, 255, 255, 0.16);
+  --serif: "Playfair Display", Georgia, serif;
+  --sans: "Poppins", system-ui, -apple-system, sans-serif;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+
+body {
+  font-family: var(--sans);
+  color: var(--text);
+  background: var(--midnight);
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+/* Before "Enter the Dream" is clicked, only the landing screen is reachable */
+/* Later sections are removed (not clipped) so a short landing screen can still scroll to its button */
+body.locked main > .screen:not(.hero) { display: none; }
+
+/* ---------- Sky background ---------- */
+.sky {
+  position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+  background:
+    radial-gradient(ellipse at 20% 0%, rgba(120, 80, 200, 0.35), transparent 55%),
+    radial-gradient(ellipse at 90% 100%, rgba(246, 193, 217, 0.12), transparent 50%),
+    linear-gradient(180deg, var(--midnight) 0%, var(--indigo) 55%, var(--purple) 100%);
+}
+.stars { position: absolute; inset: 0; }
+.star {
+  position: absolute; border-radius: 50%; background: #fff;
+  opacity: 0.8; animation: twinkle var(--t, 4s) ease-in-out var(--dl, 0s) infinite;
+}
+@keyframes twinkle { 0%, 100% { opacity: 0.15; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.15); } }
+
+.cloud {
+  position: absolute; width: 60vmax; height: 14vmax; border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(201, 184, 255, 0.14), transparent 70%);
+  filter: blur(18px); will-change: transform;
+}
+.cloud-1 { top: 12%; left: -40vmax; animation: drift 70s linear infinite; }
+.cloud-2 { top: 48%; left: -50vmax; animation: drift 95s linear -30s infinite; opacity: .8; }
+.cloud-3 { top: 78%; left: -45vmax; animation: drift 120s linear -60s infinite; opacity: .6; }
+@keyframes drift { to { transform: translateX(160vmax); } }
+
+#sparkles { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* ---------- Controls ---------- */
+.controls {
+  position: fixed; top: max(14px, env(safe-area-inset-top)); right: 14px; z-index: 20;
+  display: flex; gap: 10px;
+}
+.icon-btn {
+  width: 42px; height: 42px; border-radius: 50%; cursor: pointer;
+  color: var(--text); font-size: 1.1rem; line-height: 1;
+  background: var(--glass); border: 1px solid var(--glass-border);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  transition: transform .3s var(--ease), background .3s, box-shadow .3s;
+}
+.icon-btn:hover { transform: translateY(-2px); background: rgba(255,255,255,.14); }
+.icon-btn[aria-pressed="true"] { box-shadow: 0 0 18px rgba(201,184,255,.6); color: var(--pink); }
+
+/* ---------- Layout ---------- */
+main { position: relative; z-index: 1; }
+.screen {
+  position: relative; min-height: 100vh; min-height: 100svh;
+  display: flex; align-items: center; justify-content: center;
+  padding: 90px 22px; text-align: center; overflow: hidden;
+}
+.content { position: relative; z-index: 2; max-width: 680px; width: 100%; }
+.content.wide { max-width: 1040px; }
+
+/* ---------- Typography ---------- */
+h1, h2, h3, .note { text-wrap: balance; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 500; line-height: 1.2; }
+h1 { font-size: clamp(2.3rem, 9vw, 4.6rem); margin: 14px 0 18px; text-shadow: 0 0 40px rgba(201,184,255,.45); }
+.eyebrow { font-size: .75rem; letter-spacing: .32em; text-transform: uppercase; color: var(--lavender); }
+.lead { font-size: clamp(1rem, 3.6vw, 1.25rem); color: var(--muted); font-weight: 300; max-width: 34em; margin: 0 auto 30px; }
+.section-title { font-size: clamp(1.7rem, 6vw, 2.6rem); margin-bottom: 36px; }
+.title { font-size: clamp(2.6rem, 11vw, 5.4rem); margin-bottom: 20px; }
+.shimmer {
+  background: linear-gradient(110deg, var(--lavender), var(--pink), #fff, var(--pink), var(--lavender));
+  background-size: 250% 100%; -webkit-background-clip: text; background-clip: text;
+  color: transparent; -webkit-text-fill-color: transparent;
+  animation: shimmer 6s linear infinite;
+}
+@keyframes shimmer { to { background-position: -250% 0; } }
+.crown { display: inline-block; animation: bob 3.6s ease-in-out infinite; filter: drop-shadow(0 0 14px rgba(255,214,120,.55)); }
+@keyframes bob { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-8px) rotate(6deg); } }
+
+/* ---------- Moon ---------- */
+.moon {
+  position: absolute; top: 9%; right: 12%; width: clamp(80px, 20vw, 150px); aspect-ratio: 1; border-radius: 50%;
+  /* crescent made by an offset shadow */
+  background: transparent;
+  box-shadow: inset -22px 8px 0 0 #fdf3d8;
+  transform: rotate(-12deg); animation: glow 6s ease-in-out infinite;
+}
+.moon.small { top: 8%; right: auto; left: 50%; margin-left: -40px; width: 80px; }
+.moon::before { content: ""; position: absolute; inset: -60%; z-index: -1; border-radius: 50%;
+  background: radial-gradient(circle, rgba(201,184,255,.16), rgba(201,184,255,.07) 40%, transparent 68%); }
+@keyframes glow { 50% { filter: brightness(1.15) drop-shadow(0 0 14px rgba(253,243,216,.5)); } }
+
+/* ---------- Buttons ---------- */
+.cta {
+  position: relative; font: 500 1rem var(--sans); color: #20123f; cursor: pointer;
+  padding: 16px 34px; border: 0; border-radius: 999px;
+  background: linear-gradient(120deg, var(--pink), var(--lavender));
+  box-shadow: 0 8px 30px rgba(201,184,255,.35);
+  transition: transform .35s var(--ease), box-shadow .35s;
+}
+.cta:hover { transform: translateY(-3px) scale(1.03); box-shadow: 0 14px 40px rgba(246,193,217,.45); }
+.cta:active { transform: scale(.97); }
+.cta:disabled { opacity: .75; cursor: default; transform: none; }
+.ghost {
+  margin-top: 34px; font: 400 .9rem var(--sans); color: var(--muted); cursor: pointer;
+  background: none; border: 1px solid var(--glass-border); border-radius: 999px; padding: 10px 22px;
+  transition: color .3s, border-color .3s, background .3s;
+}
+.ghost:hover { color: var(--text); border-color: var(--lavender); background: var(--glass); }
+button:focus-visible, .card:focus-visible { outline: 2px solid var(--pink); outline-offset: 3px; }
+
+.scroll-hint { position: absolute; bottom: 26px; left: 50%; width: 1px; height: 46px; background: linear-gradient(var(--lavender), transparent); opacity: .5; }
+
+/* ---------- Floating decor ---------- */
+.float { position: absolute; width: 22px; height: 22px; background: var(--lavender);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); opacity: .6; animation: floaty 7s ease-in-out infinite; }
+.f1 { top: 18%; left: 12%; } .f2 { top: 24%; right: 14%; width: 34px; height: 34px; background: var(--pink); animation-delay: -2s; }
+.f3 { bottom: 20%; left: 20%; animation-delay: -4s; } .f4 { bottom: 16%; right: 18%; width: 14px; height: 14px; animation-delay: -1s; }
+/* transform (not translate) so the scroll parallax, which sets translate, is not overridden */
+@keyframes floaty { 50% { transform: translateY(-16px); opacity: .95; } }
+
+/* ---------- Cards ---------- */
+.cards { display: grid; gap: 18px; grid-template-columns: 1fr; }
+.card {
+  padding: 30px 24px; border-radius: 22px; text-align: left;
+  background: var(--glass); border: 1px solid var(--glass-border);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 10px 40px rgba(0,0,0,.25);
+  transition: transform .5s var(--ease), border-color .4s, box-shadow .4s, background .4s;
+}
+.card:hover, .card:focus-visible {
+  transform: translateY(-8px); border-color: rgba(246,193,217,.5);
+  background: rgba(255,255,255,.1); box-shadow: 0 20px 50px rgba(120,80,200,.35);
+}
+.card-icon {
+  display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; font-size: 1.5rem; margin-bottom: 16px;
+  background: linear-gradient(135deg, rgba(246,193,217,.25), rgba(201,184,255,.25));
+  transition: transform .5s var(--ease);
+}
+.card:hover .card-icon { transform: rotate(-10deg) scale(1.12); }
+.card h3 { font-size: 1.35rem; margin-bottom: 8px; }
+.card p { color: var(--muted); font-weight: 300; font-size: .98rem; }
+
+/* ---------- Secret ---------- */
+.secret-msg {
+  font-family: var(--serif); font-style: italic; font-size: clamp(1.3rem, 5vw, 2rem);
+  margin-top: 36px; min-height: 4.5em; color: var(--cream);
+  opacity: 0; transform: translateY(16px); filter: blur(8px);
+  transition: opacity 1.2s var(--ease), transform 1.2s var(--ease), filter 1.2s var(--ease);
+  text-shadow: 0 0 30px rgba(246,193,217,.5);
+  visibility: hidden;   /* out of the accessibility tree until revealed */
+}
+.secret-msg.show { opacity: 1; transform: none; filter: none; visibility: visible; }
+
+/* ---------- Closing ---------- */
+.closing { padding-bottom: 130px; }
+.note { font-family: var(--serif); font-size: clamp(1.3rem, 5vw, 2rem); line-height: 1.5; margin: 16px 0 28px; }
+.sign { font-size: 1.15rem; color: var(--pink); letter-spacing: .06em; }
+footer { position: absolute; bottom: 24px; left: 0; right: 0; padding: 0 20px; font-size: .78rem; color: var(--muted); letter-spacing: .08em; }
+
+/* ---------- Scroll reveal ---------- */
+.reveal { opacity: 0; transform: translateY(26px); filter: blur(6px);
+  transition: opacity 1s var(--ease) var(--d, 0s), transform 1s var(--ease) var(--d, 0s), filter 1s var(--ease) var(--d, 0s); }
+.reveal:not(.in) { visibility: hidden; }   /* unseen content must not take keyboard focus */
+.reveal.in { opacity: 1; transform: none; filter: none; }
+/* Allow the button hover transform to work once revealed */
+.cta.reveal.in, .ghost.reveal.in { transition: opacity 1s var(--ease) var(--d, 0s), transform .35s var(--ease), box-shadow .35s, filter 1s; }
+
+/* Hover/active states for revealed elements (higher specificity than .reveal.in) */
+.card.reveal.in { transition: opacity 1s var(--ease) var(--d, 0s), filter 1s var(--ease) var(--d, 0s), transform .5s var(--ease), border-color .4s, box-shadow .4s, background .4s; }
+.card.reveal.in:hover, .card.reveal.in:focus-visible { transform: translateY(-8px); }
+.cta.reveal.in:hover { transform: translateY(-3px) scale(1.03); }
+.cta.reveal.in:active { transform: scale(.97); }
+.cta.reveal.in:disabled { transform: none; }
+
+/* ---------- Larger screens ---------- */
+@media (min-width: 720px) {
+  .cards { grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  .card { padding: 36px 28px; }
+  .moon { right: 18%; }
+}
+
+/* ---------- Reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition-duration: .01s !important; transition-delay: 0s !important; }
+  .reveal, .secret-msg { filter: none; transform: none; }
+  .cloud { display: none; }
+}
+
+/* Keep the hero heading on one line on wide screens */
+@media (min-width: 900px) { .hero .content { max-width: 900px; } }
