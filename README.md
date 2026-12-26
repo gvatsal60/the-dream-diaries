@@ -54,7 +54,7 @@ Each submission includes `place`, `datetime` and `message`, with the subject "Sa
 
 ### Test locally
 
-Run `make serve` and submit the form at http://localhost:8000. This sends a real submission.
+Run `make serve` and submit the form at <http://localhost:8000>. This sends a real submission.
 
 ## Notes
 

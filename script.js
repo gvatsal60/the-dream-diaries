@@ -252,9 +252,9 @@ function replay() {
 $('replayBtn').addEventListener('click', replay);
 $('replayBtn2').addEventListener('click', replay);
 
-/* ---------- 5b. Small ask: she picks place and date/time, you get notified ----------
-   Same approach as the portfolio contact form: POST FormData to a Formspree
-   endpoint (the form's action) and ask for JSON. */
+/* ---------- 5b. Small ask: she picks place and date/time, you get notified
+   ---------- Same approach as the portfolio contact form: POST FormData to a
+   Formspree endpoint (the form's action) and ask for JSON. */
 var meetForm = $('meetForm');
 var meetSubmit = $('meetSubmit');
 var meetError = $('meetError');
@@ -281,7 +281,13 @@ function prettyTime(value) {
   if (isNaN(d.getTime())) {
     return value;
   }
-  return d.toLocaleString('en-IN', {weekday : 'short', day : 'numeric', month : 'short', hour : 'numeric', minute : '2-digit'});
+  return d.toLocaleString('en-IN', {
+    weekday : 'short',
+    day : 'numeric',
+    month : 'short',
+    hour : 'numeric',
+    minute : '2-digit'
+  });
 }
 
 function showMeetError(text) {
@@ -291,7 +297,7 @@ function showMeetError(text) {
 
 function validateMeet() {
   var ok = true;
-  [ $('meetPlace'), meetTime ].forEach(function(input) {
+  [$('meetPlace'), meetTime].forEach(function(input) {
     var valid = input.value.trim() !== '' && input.checkValidity();
     input.setAttribute('aria-invalid', String(!valid));
     if (!valid && ok) {
@@ -303,7 +309,8 @@ function validateMeet() {
 }
 
 function showMeetThanks(place, time) {
-  meetReplyText.textContent = 'Yay! Thank you, sach mein. See you at ' + place + ', ' + prettyTime(time) + '. ✨';
+  meetReplyText.textContent = 'Yay! Thank you, sach mein. See you at ' + place +
+                              ', ' + prettyTime(time) + '. ✨';
   meetForm.classList.add('done');
   meetReply.classList.add('show');
   meetReply.setAttribute('aria-hidden', 'false');
@@ -323,7 +330,8 @@ meetForm.addEventListener('submit', function(event) {
   var endpoint = meetEndpoint();
   if (!endpoint) {
     // No endpoint configured: show the reply, nothing is sent
-    console.info('Meet form: no endpoint configured, submission not sent (preview mode).');
+    console.info(
+        'Meet form: no endpoint configured, submission not sent (preview mode).');
     showMeetThanks(place, time);
     return;
   }
@@ -331,7 +339,8 @@ meetForm.addEventListener('submit', function(event) {
   data.set('datetime', prettyTime(time) + ' (' + time + ')');
   meetSubmit.disabled = true;
   meetSubmit.textContent = 'Bhej rahe hain... ✨';
-  fetch(endpoint, {method : 'POST', body : data, headers : {Accept : 'application/json'}})
+  fetch(endpoint,
+        {method : 'POST', body : data, headers : {Accept : 'application/json'}})
       .then(function(response) {
         if (!response.ok) {
           throw new Error('HTTP ' + response.status);
@@ -349,7 +358,8 @@ meetForm.addEventListener('submit', function(event) {
 
 // Clear the red underline as soon as she edits a field
 meetForm.addEventListener('input', function(event) {
-  if (event.target.getAttribute('aria-invalid') === 'true' && event.target.value.trim() !== '') {
+  if (event.target.getAttribute('aria-invalid') === 'true' &&
+      event.target.value.trim() !== '') {
     event.target.setAttribute('aria-invalid', 'false');
   }
 });
@@ -360,7 +370,8 @@ function resetMeet() {
   meetError.hidden = true;
   meetReply.classList.remove('show');
   meetReply.setAttribute('aria-hidden', 'true');
-  meetForm.querySelectorAll('[aria-invalid]').forEach(function(el) { el.removeAttribute('aria-invalid'); });
+  meetForm.querySelectorAll('[aria-invalid]')
+      .forEach(function(el) { el.removeAttribute('aria-invalid'); });
 }
 
 meetTime.min = localNow();
