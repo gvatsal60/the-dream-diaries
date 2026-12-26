@@ -87,29 +87,58 @@
       </div>
     </section>
 
-    <!-- SECTION 5: A small ask (edit place, time and the optional WhatsApp number here) -->
-    <section class="screen" id="meet" data-whatsapp="">
+    <!-- SECTION 5: A small ask. She picks the place and time; submissions go to Formspree.
+         The form action is filled in at build time from the CONTACT_URL secret (see README). -->
+    <section class="screen" id="meet">
       <div class="content">
         <p class="eyebrow reveal">One small ask</p>
         <h2 class="section-title reveal" style="--d:.1s">Ek Chai Pe Milein? ☕</h2>
         <p class="lead reveal" style="--d:.2s">Thank you for making ordinary days feel a little lighter. Agar tumhe theek lage, toh ek chhoti si mulaqat? No pressure at all.</p>
-        <div class="meet-card reveal" style="--d:.3s">
-          <div class="meet-row">
+
+        <form class="meet-card reveal" style="--d:.3s" id="meetForm" action="__CONTACT_URL__" method="POST" novalidate>
+          <p class="meet-hint">Tum choose karo, jagah aur waqt. I'll be there.</p>
+
+          <label class="meet-row" for="meetPlace">
             <span class="meet-icon" aria-hidden="true">📍</span>
-            <div><p class="meet-label">Place</p><p class="meet-value" id="meetPlace">Your favourite café</p></div>
-          </div>
-          <div class="meet-row">
+            <span class="meet-field">
+              <span class="meet-label">Place</span>
+              <input class="meet-input" id="meetPlace" name="place" type="text" list="placeIdeas" maxlength="80"
+                     placeholder="Koi café, chai tapri..." autocomplete="off" required />
+            </span>
+          </label>
+          <datalist id="placeIdeas">
+            <option value="Your favourite café"></option>
+            <option value="A cozy chai tapri"></option>
+            <option value="A quiet bookstore café"></option>
+            <option value="Ice cream place"></option>
+          </datalist>
+
+          <label class="meet-row" for="meetTime">
             <span class="meet-icon" aria-hidden="true">🕰️</span>
-            <div><p class="meet-label">Time</p><p class="meet-value" id="meetTime">This Saturday, 5 PM</p></div>
-          </div>
-          <p class="meet-hint">Kuch aur better lage? Tum choose karo, I'll be there.</p>
-        </div>
-        <div class="meet-actions reveal" style="--d:.4s" id="meetActions">
-          <button class="cta" id="meetYes">Haan, chalo! ☕</button>
-        </div>
+            <span class="meet-field">
+              <span class="meet-label">Date &amp; time</span>
+              <input class="meet-input" id="meetTime" name="datetime" type="datetime-local" required />
+            </span>
+          </label>
+
+          <label class="meet-row" for="meetNote">
+            <span class="meet-icon" aria-hidden="true">💌</span>
+            <span class="meet-field">
+              <span class="meet-label">Kuch kehna hai? (optional)</span>
+              <input class="meet-input" id="meetNote" name="message" type="text" maxlength="200" placeholder="..." />
+            </span>
+          </label>
+
+          <!-- Formspree extras: email subject and a honeypot that bots fill in -->
+          <input type="hidden" name="_subject" value="Sapno Ki Rani: chai plan ☕" />
+          <input type="text" name="_gotcha" class="meet-honeypot" tabindex="-1" autocomplete="off" aria-hidden="true" />
+
+          <p class="meet-error" id="meetError" role="alert" hidden></p>
+          <button class="cta meet-submit" id="meetSubmit" type="submit">Haan, chalo! ☕</button>
+        </form>
+
         <div class="meet-reply" id="meetReply" aria-live="polite" aria-hidden="true">
           <p class="meet-reply-text" id="meetReplyText"></p>
-          <a class="cta meet-send" id="meetSend" href="#" target="_blank" rel="noopener" hidden>Send a reply 💬</a>
         </div>
       </div>
     </section>

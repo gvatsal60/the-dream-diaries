@@ -42,11 +42,23 @@ git tag v1.0.0 && git push origin v1.0.0
 
 ## The small ask (this branch)
 
-This version adds a "Ek Chai Pe Milein? ☕" section before the closing note. Edit it in `index.html`:
+This version adds an "Ek Chai Pe Milein? ☕" section before the closing note. She picks a place and a date/time (plus an optional note) and taps "Haan, chalo! ☕". The answer is sent to [Formspree](https://formspree.io), which emails you, the same way the contact form in [gvatsal60/portfolio](https://github.com/gvatsal60/portfolio) works.
 
-- Place: the text of `#meetPlace`.
-- Time: the text of `#meetTime`.
-- Optional reply link: put a WhatsApp number with country code (digits only, e.g. `919876543210`) in `data-whatsapp` on `<section id="meet">`. When set, a "Send a reply 💬" button appears after "Haan, chalo!" and opens WhatsApp with a prefilled message. Leave it empty to hide the button.
+### Set up notifications
+
+1. Create a form at https://formspree.io (free plan is enough) and copy its endpoint, e.g. `https://formspree.io/f/abcdwxyz`. You can reuse the portfolio's form, but a separate one keeps messages apart.
+2. In this repository open **Settings -> Secrets and variables -> Actions** and add a secret named `CONTACT_URL` with that endpoint.
+3. Push to `master` (or re-run the Pages workflow). The build replaces `__CONTACT_URL__` in `index.html` with the secret.
+4. Optional: in Formspree, turn on push notifications in the mobile app, or connect Slack/Telegram, to be notified instantly.
+
+Each submission includes `place`, `datetime` and `message`, with the subject "Sapno Ki Rani: chai plan ☕". A hidden `_gotcha` field filters bots.
+
+### Test locally
+
+```sh
+make serve                                              # preview mode: shows the thank-you, sends nothing
+CONTACT_URL=https://formspree.io/f/abcdwxyz make serve  # sends a real submission
+```
 
 ## Notes
 

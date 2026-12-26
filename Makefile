@@ -3,6 +3,8 @@ DIST    := dist
 FILES   := index.html style.css script.js
 VERSION ?= $(shell git describe --tags --always 2>/dev/null || echo dev)
 PORT    ?= 8000
+# Formspree (or similar) endpoint for the meet form. Read from the environment in CI.
+CONTACT_URL ?=
 
 .PHONY: all build check serve zip clean help
 
@@ -18,6 +20,11 @@ build: check ## Copy the site into dist/ (what GitHub Pages publishes)
 	@rm -rf $(DIST) && mkdir -p $(DIST)
 	@cp $(FILES) $(DIST)/
 	@touch $(DIST)/.nojekyll
+	@if [ -n "$(CONTACT_URL)" ]; then \
+		case "$(CONTACT_URL)" in https://*) ;; *) echo "CONTACT_URL must start with https://"; exit 1;; esac; \
+		sed -i.bak 's|__CONTACT_URL__|$(subst &,\&,$(subst |,\|,$(CONTACT_URL)))|' $(DIST)/index.html && rm -f $(DIST)/index.html.bak; \
+		echo "Meet form endpoint injected"; \
+	else echo "CONTACT_URL not set: meet form runs in preview mode (nothing is sent)"; fi
 	@echo "Built into $(DIST)/"
 
 serve: build ## Preview locally at http://localhost:$(PORT)
