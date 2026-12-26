@@ -191,7 +191,7 @@ function scrollToId(id) {
 }
 
 $('enterBtn').addEventListener('click', function() {
-  replayId += 1;                      // cancel any replay still in progress
+  replayId += 1;                   // cancel any replay still in progress
   body.classList.remove('locked'); // unlock scrolling
   requestAnimationFrame(function() { scrollToId('queen'); });
 });
@@ -251,57 +251,157 @@ function replay() {
 $('replayBtn').addEventListener('click', replay);
 $('replayBtn2').addEventListener('click', replay);
 
-/* ---------- 6. Optional music: generated with Web Audio (no files) ----------
-   Soft ambient chord pad. Only starts after an explicit click. */
+/* ---------- 6. Optional music: an original lullaby, generated live ----------
+   Web Audio only (no files, no licensing). Starts only after an explicit click.
+   Layers: warm pad + soft bass + music-box melody, all through a small reverb.
+   Progression: Fmaj7 - G6 - Em7 - Am7 (IV-V-iii-vi), 8 bars looping. */
 var audio = null, musicOn = false;
 var musicBtn = $('musicBtn');
 
-function createPad() {
+var BEAT = 60 / 66; // 66 BPM
+var BAR = BEAT * 4;
+var CHORDS = [
+  // pad voicings (MIDI) and bass note
+  {pad : [ 53, 57, 60, 64 ], bass : 41}, // Fmaj7
+  {pad : [ 55, 59, 62, 64 ], bass : 43}, // G6
+  {pad : [ 52, 55, 59, 62 ], bass : 40}, // Em7
+  {pad : [ 57, 60, 64, 67 ], bass : 45}  // Am7
+];
+// Music-box melody: 8 eighth notes per bar, 0 = rest. Second phrase answers the
+// first.
+var MELODY = [
+  [ 76, 0, 72, 0, 69, 72, 76, 0 ], [ 74, 0, 71, 0, 67, 71, 74, 76 ],
+  [ 71, 0, 67, 0, 64, 67, 71, 0 ], [ 72, 0, 76, 0, 79, 0, 76, 0 ],
+  [ 81, 0, 79, 76, 72, 0, 76, 0 ], [ 79, 0, 74, 0, 71, 74, 79, 0 ],
+  [ 76, 0, 71, 67, 64, 0, 67, 71 ], [ 72, 76, 79, 0, 81, 0, 0, 0 ]
+];
+
+function hz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+function createMusic() {
   var AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) {
     return null;
   }
   try {
-    return buildPad(new AC());
+    return buildMusic(new AC());
   } catch (e) {
     return null;
   } // construction can throw
 }
 
-function buildPad(ac) {
+function buildMusic(ac) {
   var master = ac.createGain();
   master.gain.value = 0;
-  var filter = ac.createBiquadFilter();
-  filter.type = 'lowpass';
-  filter.frequency.value = 900;
-  filter.connect(master);
   master.connect(ac.destination);
-  // Cmaj9-ish chord, gently detuned for warmth
-  [130.81, 196.0, 261.63, 329.63, 392.0, 587.33].forEach(function(f, i) {
-    [-4, 4].forEach(function(detune) {
-      var o = ac.createOscillator(), g = ac.createGain();
-      o.type = 'sine';
-      o.frequency.value = f;
-      o.detune.value = detune;
-      g.gain.value = 0.05 / (1 + i * 0.25);
-      o.connect(g);
-      g.connect(filter);
-      o.start();
-    });
+
+  // Reverb from a generated, decaying noise impulse
+  var verb = ac.createConvolver();
+  var len = Math.floor(ac.sampleRate * 3);
+  var ir = ac.createBuffer(2, len, ac.sampleRate);
+  for (var ch = 0; ch < 2; ch += 1) {
+    var d = ir.getChannelData(ch);
+    for (var k = 0; k < len; k += 1) {
+      d[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / len, 3);
+    }
+  }
+  verb.buffer = ir;
+  var wet = ac.createGain();
+  wet.gain.value = 0.45;
+  verb.connect(wet);
+  wet.connect(master);
+
+  var dry = ac.createGain();
+  dry.gain.value = 0.7;
+  dry.connect(master);
+  dry.connect(verb);
+
+  // Gentle low-pass keeps everything soft
+  var tone = ac.createBiquadFilter();
+  tone.type = 'lowpass';
+  tone.frequency.value = 2600;
+  tone.connect(dry);
+
+  return {ac : ac, master : master, out : tone, step : 0, next : 0, timer : 0};
+}
+
+// One enveloped oscillator voice
+function voice(a, type, freq, t, attack, hold, release, level, detune) {
+  var o = a.ac.createOscillator(), g = a.ac.createGain();
+  o.type = type;
+  o.frequency.value = freq;
+  o.detune.value = detune || 0;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(level, t + attack);
+  g.gain.setValueAtTime(level, t + attack + hold);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + attack + hold + release);
+  o.connect(g);
+  g.connect(a.out);
+  o.start(t);
+  o.stop(t + attack + hold + release + 0.05);
+}
+
+// Music-box note: fundamental plus a faint bell-like overtone
+function bell(a, m, t, level) {
+  voice(a, 'sine', hz(m), t, 0.005, 0.02, 1.6, level);
+  voice(a, 'sine', hz(m) * 3.01, t, 0.003, 0.0, 0.5, level * 0.12);
+}
+
+function scheduleBar(a, bar, t) {
+  var c = CHORDS[bar % 4];
+  c.pad.forEach(function(m) {
+    voice(a, 'triangle', hz(m), t, 1.2, BAR - 1.2, 1.8, 0.022, -5);
+    voice(a, 'sine', hz(m), t, 1.2, BAR - 1.2, 1.8, 0.022, 5);
   });
-  // Slow breathing on the filter
-  var lfo = ac.createOscillator(), lg = ac.createGain();
-  lfo.frequency.value = 0.08;
-  lg.gain.value = 300;
-  lfo.connect(lg);
-  lg.connect(filter.frequency);
-  lfo.start();
-  return {ac : ac, master : master};
+  voice(a, 'sine', hz(c.bass), t, 0.08, BEAT * 2, 2.5, 0.09);
+  voice(a, 'sine', hz(c.bass + 12), t + BEAT * 2, 0.08, BEAT, 2, 0.04);
+  MELODY[bar % 8].forEach(function(m, i) {
+    if (m) {
+      // tiny timing and velocity variation so it feels played, not sequenced
+      bell(a, m, t + i * BEAT / 2 + Math.random() * 0.012,
+           0.06 + Math.random() * 0.025);
+    }
+  });
+}
+
+// Look-ahead scheduler: queue bars slightly before they are due
+function tick() {
+  var a = audio;
+  while (a.next < a.ac.currentTime + 0.4) {
+    scheduleBar(a, a.step, a.next);
+    a.step += 1;
+    a.next += BAR;
+  }
+}
+
+function startMusic() {
+  audio.ac.resume();
+  var t = audio.ac.currentTime;
+  audio.master.gain.cancelScheduledValues(t);
+  audio.master.gain.setValueAtTime(audio.master.gain.value, t);
+  audio.master.gain.linearRampToValueAtTime(1.6, t + 1.5);
+  audio.step = 0;
+  audio.next = t + 0.1;
+  tick();
+  audio.timer = setInterval(tick, 150);
+}
+
+function stopMusic() {
+  var t = audio.ac.currentTime;
+  clearInterval(audio.timer);
+  audio.master.gain.cancelScheduledValues(t);
+  audio.master.gain.setValueAtTime(audio.master.gain.value, t);
+  audio.master.gain.linearRampToValueAtTime(0, t + 1.2);
+  setTimeout(function() {
+    if (!musicOn) {
+      audio.ac.suspend();
+    }
+  }, 1500);
 }
 
 musicBtn.addEventListener('click', function() {
   if (!audio) {
-    audio = createPad();
+    audio = createMusic();
   }
   if (!audio) {
     musicBtn.disabled = true;
@@ -309,21 +409,24 @@ musicBtn.addEventListener('click', function() {
     return;
   }
   musicOn = !musicOn;
-  var t = audio.ac.currentTime;
   if (musicOn) {
-    audio.ac.resume();
-  }
-  audio.master.gain.cancelScheduledValues(t);
-  audio.master.gain.setTargetAtTime(musicOn ? 0.5 : 0, t, 0.6);
-  if (!musicOn) {
-    setTimeout(function() {
-      if (!musicOn) {
-        audio.ac.suspend();
-      }
-    }, 2500);
+    startMusic();
+  } else {
+    stopMusic();
   }
   musicBtn.setAttribute('aria-pressed', String(musicOn));
   musicBtn.title = 'Soft music (' + (musicOn ? 'on' : 'off') + ')';
+});
+
+// Pause music with the tab hidden; resume when back
+document.addEventListener('visibilitychange', function() {
+  if (audio && musicOn) {
+    if (document.hidden) {
+      audio.ac.suspend();
+    } else {
+      audio.ac.resume();
+    }
+  }
 });
 
 /* ---------- Init ---------- */
