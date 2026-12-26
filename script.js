@@ -258,15 +258,17 @@ $('replayBtn2').addEventListener('click', replay);
 var audio = null, musicOn = false;
 var musicBtn = $('musicBtn');
 
-var BEAT = 60 / 66;           // 66 BPM
+var BEAT = 60 / 66; // 66 BPM
 var BAR = BEAT * 4;
-var CHORDS = [                // pad voicings (MIDI) and bass note
-  {pad : [ 53, 57, 60, 64 ], bass : 41},   // Fmaj7
-  {pad : [ 55, 59, 62, 64 ], bass : 43},   // G6
-  {pad : [ 52, 55, 59, 62 ], bass : 40},   // Em7
-  {pad : [ 57, 60, 64, 67 ], bass : 45}    // Am7
+var CHORDS = [
+  // pad voicings (MIDI) and bass note
+  {pad : [ 53, 57, 60, 64 ], bass : 41}, // Fmaj7
+  {pad : [ 55, 59, 62, 64 ], bass : 43}, // G6
+  {pad : [ 52, 55, 59, 62 ], bass : 40}, // Em7
+  {pad : [ 57, 60, 64, 67 ], bass : 45}  // Am7
 ];
-// Music-box melody: 8 eighth notes per bar, 0 = rest. Second phrase answers the first.
+// Music-box melody: 8 eighth notes per bar, 0 = rest. Second phrase answers the
+// first.
 var MELODY = [
   [ 76, 0, 72, 0, 69, 72, 76, 0 ], [ 74, 0, 71, 0, 67, 71, 74, 76 ],
   [ 71, 0, 67, 0, 64, 67, 71, 0 ], [ 72, 0, 76, 0, 79, 0, 76, 0 ],
@@ -297,9 +299,9 @@ function buildMusic(ac) {
   var verb = ac.createConvolver();
   var len = Math.floor(ac.sampleRate * 3);
   var ir = ac.createBuffer(2, len, ac.sampleRate);
-  for (var ch = 0; ch < 2; ch++) {
+  for (var ch = 0; ch < 2; ch += 1) {
     var d = ir.getChannelData(ch);
-    for (var k = 0; k < len; k++) {
+    for (var k = 0; k < len; k += 1) {
       d[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / len, 3);
     }
   }
@@ -356,7 +358,8 @@ function scheduleBar(a, bar, t) {
   MELODY[bar % 8].forEach(function(m, i) {
     if (m) {
       // tiny timing and velocity variation so it feels played, not sequenced
-      bell(a, m, t + i * BEAT / 2 + Math.random() * 0.012, 0.06 + Math.random() * 0.025);
+      bell(a, m, t + i * BEAT / 2 + Math.random() * 0.012,
+           0.06 + Math.random() * 0.025);
     }
   });
 }
@@ -366,7 +369,7 @@ function tick() {
   var a = audio;
   while (a.next < a.ac.currentTime + 0.4) {
     scheduleBar(a, a.step, a.next);
-    a.step++;
+    a.step += 1;
     a.next += BAR;
   }
 }
