@@ -42,6 +42,6 @@ git tag v1.0.0 && git push origin v1.0.0
 
 ## Notes
 
-- Music is off by default. The ♪ button starts a soft ambient pad generated in the browser (Web Audio), so there are no audio files or licensing concerns.
+- Music is off by default. The ♪ button plays a short original lullaby (pad, bass and music-box melody) generated in the browser (Web Audio), so there are no audio files or licensing concerns.
 - Animations respect `prefers-reduced-motion`.
 - Edit the text directly in `index.html`.
