@@ -225,6 +225,7 @@ function finishReplay(id) {
 
 function replay() {
   var id = replayId += 1;
+  resetMeet();
   secretMsg.classList.remove('show');
   secretMsg.setAttribute('aria-hidden', 'true');
   secretBtn.disabled = false;
@@ -250,6 +251,130 @@ function replay() {
 }
 $('replayBtn').addEventListener('click', replay);
 $('replayBtn2').addEventListener('click', replay);
+
+/* ---------- 5b. Small ask: she picks place and date/time, you get notified
+   ---------- Same approach as the portfolio contact form: POST FormData to a
+   Formspree endpoint (the form's action) and ask for JSON. */
+var meetForm = $('meetForm');
+var meetSubmit = $('meetSubmit');
+var meetError = $('meetError');
+var meetReply = $('meetReply');
+var meetReplyText = $('meetReplyText');
+var meetTime = $('meetTime');
+var SUBMIT_LABEL = meetSubmit.textContent;
+
+// Only send when the form action is a real https endpoint
+function meetEndpoint() {
+  var url = meetForm.getAttribute('action') || '';
+  return /^https:\/\//.test(url) ? url : '';
+}
+
+// Earliest selectable time: now, in local time, for the datetime-local picker
+function localNow() {
+  var d = new Date();
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 16);
+}
+
+function prettyTime(value) {
+  var d = new Date(value);
+  if (isNaN(d.getTime())) {
+    return value;
+  }
+  return d.toLocaleString('en-IN', {
+    weekday : 'short',
+    day : 'numeric',
+    month : 'short',
+    hour : 'numeric',
+    minute : '2-digit'
+  });
+}
+
+function showMeetError(text) {
+  meetError.textContent = text;
+  meetError.hidden = false;
+}
+
+function validateMeet() {
+  var ok = true;
+  [$('meetPlace'), meetTime].forEach(function(input) {
+    var valid = input.value.trim() !== '' && input.checkValidity();
+    input.setAttribute('aria-invalid', String(!valid));
+    if (!valid && ok) {
+      input.focus();
+    }
+    ok = ok && valid;
+  });
+  return ok;
+}
+
+function showMeetThanks(place, time) {
+  meetReplyText.textContent = 'Yay! Thank you, sach mein. See you at ' + place +
+                              ', ' + prettyTime(time) + '. ✨';
+  meetForm.classList.add('done');
+  meetReply.classList.add('show');
+  meetReply.setAttribute('aria-hidden', 'false');
+  var r = meetReplyText.getBoundingClientRect();
+  burst(r.left + r.width / 2, r.top + r.height / 2);
+}
+
+meetForm.addEventListener('submit', function(event) {
+  event.preventDefault();
+  meetError.hidden = true;
+  if (!validateMeet()) {
+    showMeetError('Bas jagah aur waqt choose kar lo. 🙂');
+    return;
+  }
+  var place = $('meetPlace').value.trim();
+  var time = meetTime.value;
+  var endpoint = meetEndpoint();
+  if (!endpoint) {
+    // No endpoint configured: show the reply, nothing is sent
+    console.info(
+        'Meet form: no endpoint configured, submission not sent (preview mode).');
+    showMeetThanks(place, time);
+    return;
+  }
+  var data = new FormData(meetForm);
+  data.set('datetime', prettyTime(time) + ' (' + time + ')');
+  meetSubmit.disabled = true;
+  meetSubmit.textContent = 'Bhej rahe hain... ✨';
+  fetch(endpoint,
+        {method : 'POST', body : data, headers : {Accept : 'application/json'}})
+      .then(function(response) {
+        if (!response.ok) {
+          throw new Error('HTTP ' + response.status);
+        }
+        showMeetThanks(place, time);
+      })
+      .catch(function() {
+        showMeetError('Oops, message nahi gaya. Ek baar phir try karo?');
+      })
+      .then(function() {
+        meetSubmit.disabled = false;
+        meetSubmit.textContent = SUBMIT_LABEL;
+      });
+});
+
+// Clear the red underline as soon as she edits a field
+meetForm.addEventListener('input', function(event) {
+  if (event.target.getAttribute('aria-invalid') === 'true' &&
+      event.target.value.trim() !== '') {
+    event.target.setAttribute('aria-invalid', 'false');
+  }
+});
+
+function resetMeet() {
+  meetForm.reset();
+  meetForm.classList.remove('done');
+  meetError.hidden = true;
+  meetReply.classList.remove('show');
+  meetReply.setAttribute('aria-hidden', 'true');
+  meetForm.querySelectorAll('[aria-invalid]')
+      .forEach(function(el) { el.removeAttribute('aria-invalid'); });
+}
+
+meetTime.min = localNow();
 
 /* ---------- 6. Optional music: an original lullaby, generated live ----------
    Web Audio only (no files, no licensing). Starts only after an explicit click.

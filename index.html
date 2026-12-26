@@ -87,7 +87,63 @@
       </div>
     </section>
 
-    <!-- SECTION 5 -->
+    <!-- SECTION 5: A small ask. She picks the place and time; submissions go to Formspree
+         (the form action below). -->
+    <section class="screen" id="meet">
+      <div class="content">
+        <p class="eyebrow reveal">One small ask</p>
+        <h2 class="section-title reveal" style="--d:.1s">Ek Chai Pe Milein? ☕</h2>
+        <p class="lead reveal" style="--d:.2s">Thank you for making ordinary days feel a little lighter. Agar tumhe theek lage, toh ek chhoti si mulaqat? No pressure at all.</p>
+
+        <form class="meet-card reveal" style="--d:.3s" id="meetForm" action="https://formspree.io/f/mljnaloj" method="POST" novalidate>
+          <p class="meet-hint">Tum choose karo, jagah aur waqt. I'll be there.</p>
+
+          <label class="meet-row" for="meetPlace">
+            <span class="meet-icon" aria-hidden="true">📍</span>
+            <span class="meet-field">
+              <span class="meet-label">Place</span>
+              <input class="meet-input" id="meetPlace" name="place" type="text" list="placeIdeas" maxlength="80"
+                     placeholder="Koi café, chai tapri..." autocomplete="off" required />
+            </span>
+          </label>
+          <datalist id="placeIdeas">
+            <option value="Your favourite café"></option>
+            <option value="A cozy chai tapri"></option>
+            <option value="A quiet bookstore café"></option>
+            <option value="Ice cream place"></option>
+          </datalist>
+
+          <label class="meet-row" for="meetTime">
+            <span class="meet-icon" aria-hidden="true">🕰️</span>
+            <span class="meet-field">
+              <span class="meet-label">Date &amp; time</span>
+              <input class="meet-input" id="meetTime" name="datetime" type="datetime-local" required />
+            </span>
+          </label>
+
+          <label class="meet-row" for="meetNote">
+            <span class="meet-icon" aria-hidden="true">💌</span>
+            <span class="meet-field">
+              <span class="meet-label">Kuch kehna hai? (optional)</span>
+              <input class="meet-input" id="meetNote" name="message" type="text" maxlength="200" placeholder="..." />
+            </span>
+          </label>
+
+          <!-- Formspree extras: email subject and a honeypot that bots fill in -->
+          <input type="hidden" name="_subject" value="Sapno Ki Rani: chai plan ☕" />
+          <input type="text" name="_gotcha" class="meet-honeypot" tabindex="-1" autocomplete="off" aria-hidden="true" />
+
+          <p class="meet-error" id="meetError" role="alert" hidden></p>
+          <button class="cta meet-submit" id="meetSubmit" type="submit">Haan, chalo! ☕</button>
+        </form>
+
+        <div class="meet-reply" id="meetReply" aria-live="polite" aria-hidden="true">
+          <p class="meet-reply-text" id="meetReplyText"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 6 -->
     <section class="screen closing" id="note">
       <div class="moon small" data-parallax="0.12" aria-hidden="true"></div>
       <div class="content">

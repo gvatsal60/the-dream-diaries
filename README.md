@@ -40,6 +40,22 @@ Tag a version and push it. `.github/workflows/release.yml` creates a GitHub Rele
 git tag v1.0.0 && git push origin v1.0.0
 ```
 
+## The small ask (this branch)
+
+This version adds an "Ek Chai Pe Milein? ☕" section before the closing note. She picks a place and a date/time (plus an optional note) and taps "Haan, chalo! ☕". The answer is sent to [Formspree](https://formspree.io), which emails you, the same way the contact form in [gvatsal60/portfolio](https://github.com/gvatsal60/portfolio) works.
+
+### Notifications
+
+Submissions go to the Formspree form `https://formspree.io/f/mljnaloj` (the `action` of `#meetForm` in `index.html`). Formspree emails the form owner. For instant alerts, use the Formspree mobile app or connect Slack/Telegram in Formspree.
+
+To use a different form, change that `action` URL. Formspree endpoints are public by design, so it is fine to keep it in the code.
+
+Each submission includes `place`, `datetime` and `message`, with the subject "Sapno Ki Rani: chai plan ☕". A hidden `_gotcha` field filters bots.
+
+### Test locally
+
+Run `make serve` and submit the form at <http://localhost:8000>. This sends a real submission.
+
 ## Notes
 
 - Music is off by default. The ♪ button plays a short original lullaby (pad, bass and music-box melody) generated in the browser (Web Audio), so there are no audio files or licensing concerns.
