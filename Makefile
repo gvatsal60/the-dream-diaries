@@ -4,7 +4,7 @@ FILES   := index.html style.css script.js
 VERSION ?= $(shell git describe --tags --always 2>/dev/null || echo dev)
 PORT    ?= 8000
 
-.PHONY: all build check serve zip clean help
+.PHONY: all build check test serve zip clean help
 
 all: build
 
@@ -13,6 +13,8 @@ help: ## List targets
 
 check: ## Syntax-check the JavaScript (skipped if node is missing)
 	@if command -v node >/dev/null; then node --check script.js && echo "script.js OK"; else echo "node not found, skipping check"; fi
+
+test: check ## Alias for check (run by CI and checkmake)
 
 build: check ## Copy the site into dist/ (what GitHub Pages publishes)
 	@rm -rf $(DIST) && mkdir -p $(DIST)

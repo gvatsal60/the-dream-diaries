@@ -133,18 +133,17 @@ document.addEventListener('visibilitychange', function() {
 });
 
 /* ---------- 3. Reveal on scroll ---------- */
-var io = 'IntersectionObserver' in window
-             ? new IntersectionObserver(
-                   function(entries) {
-                     entries.forEach(function(e) {
-                       if (e.isIntersecting) {
-                         e.target.classList.add('in');
-                         io.unobserve(e.target);
-                       }
-                     });
-                   },
-                   {threshold : 0.2})
-             : null;
+var io = null;
+if ('IntersectionObserver' in window) {
+  io = new IntersectionObserver(function(entries) {
+    entries.forEach(function(e) {
+      if (e.isIntersecting) {
+        e.target.classList.add('in');
+        io.unobserve(e.target);
+      }
+    });
+  }, {threshold : 0.2});
+}
 
 function observeReveals() {
   document.querySelectorAll('.reveal').forEach(function(el) {
