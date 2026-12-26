@@ -87,7 +87,35 @@
       </div>
     </section>
 
-    <!-- SECTION 5 -->
+    <!-- SECTION 5: A small ask (edit place, time and the optional WhatsApp number here) -->
+    <section class="screen" id="meet" data-whatsapp="">
+      <div class="content">
+        <p class="eyebrow reveal">One small ask</p>
+        <h2 class="section-title reveal" style="--d:.1s">Ek Chai Pe Milein? ☕</h2>
+        <p class="lead reveal" style="--d:.2s">Thank you for making ordinary days feel a little lighter. Agar tumhe theek lage, toh ek chhoti si mulaqat? No pressure at all.</p>
+        <div class="meet-card reveal" style="--d:.3s">
+          <div class="meet-row">
+            <span class="meet-icon" aria-hidden="true">📍</span>
+            <div><p class="meet-label">Place</p><p class="meet-value" id="meetPlace">Your favourite café</p></div>
+          </div>
+          <div class="meet-row">
+            <span class="meet-icon" aria-hidden="true">🕰️</span>
+            <div><p class="meet-label">Time</p><p class="meet-value" id="meetTime">This Saturday, 5 PM</p></div>
+          </div>
+          <p class="meet-hint">Kuch aur better lage? Tum choose karo, I'll be there.</p>
+        </div>
+        <div class="meet-actions reveal" style="--d:.4s" id="meetActions">
+          <button class="cta" id="meetYes">Haan, chalo! ☕</button>
+          <button class="ghost" id="meetLater">Maybe another time 🌙</button>
+        </div>
+        <div class="meet-reply" id="meetReply" aria-live="polite" aria-hidden="true">
+          <p class="meet-reply-text" id="meetReplyText"></p>
+          <a class="cta meet-send" id="meetSend" href="#" target="_blank" rel="noopener" hidden>Send a reply 💬</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 6 -->
     <section class="screen closing" id="note">
       <div class="moon small" data-parallax="0.12" aria-hidden="true"></div>
       <div class="content">

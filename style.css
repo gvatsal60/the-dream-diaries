@@ -179,6 +179,38 @@ button:focus-visible, .card:focus-visible { outline: 2px solid var(--pink); outl
 }
 .secret-msg.show { opacity: 1; transform: none; filter: none; visibility: visible; }
 
+/* ---------- Small ask ---------- */
+.meet-card {
+  margin: 0 auto 28px; padding: 22px 24px; max-width: 420px; border-radius: 22px; text-align: left;
+  background: var(--glass); border: 1px solid var(--glass-border);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 10px 40px rgba(0,0,0,.25);
+}
+.meet-row { display: flex; align-items: center; gap: 14px; padding: 10px 0; }
+.meet-row + .meet-row { border-top: 1px solid var(--glass-border); }
+.meet-icon {
+  display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 14px; font-size: 1.25rem;
+  background: linear-gradient(135deg, rgba(246,193,217,.25), rgba(201,184,255,.25));
+}
+.meet-label { font-size: .7rem; letter-spacing: .24em; text-transform: uppercase; color: var(--lavender); }
+.meet-value { font-family: var(--serif); font-size: 1.2rem; color: var(--cream); }
+.meet-hint { margin-top: 12px; font-size: .85rem; color: var(--muted); font-weight: 300; }
+.meet-actions { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.meet-actions .ghost { margin-top: 0; }
+.meet-actions.done { display: none; }
+.meet-reply {
+  opacity: 0; transform: translateY(16px); visibility: hidden;
+  transition: opacity 1s var(--ease), transform 1s var(--ease);
+}
+.meet-reply.show { opacity: 1; transform: none; visibility: visible; }
+.meet-reply-text {
+  font-family: var(--serif); font-style: italic; font-size: clamp(1.2rem, 4.6vw, 1.7rem);
+  color: var(--cream); text-shadow: 0 0 30px rgba(246,193,217,.45); margin-bottom: 22px;
+}
+.meet-send { display: inline-block; text-decoration: none; }
+.meet-send[hidden] { display: none; }
+@media (min-width: 520px) { .meet-actions { flex-direction: row; justify-content: center; } }
+
 /* ---------- Closing ---------- */
 .closing { padding-bottom: 130px; }
 .note { font-family: var(--serif); font-size: clamp(1.3rem, 5vw, 2rem); line-height: 1.5; margin: 16px 0 28px; }

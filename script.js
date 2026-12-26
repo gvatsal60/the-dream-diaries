@@ -225,6 +225,7 @@ function finishReplay(id) {
 
 function replay() {
   var id = replayId += 1;
+  resetMeet();
   secretMsg.classList.remove('show');
   secretMsg.setAttribute('aria-hidden', 'true');
   secretBtn.disabled = false;
@@ -250,6 +251,47 @@ function replay() {
 }
 $('replayBtn').addEventListener('click', replay);
 $('replayBtn2').addEventListener('click', replay);
+
+/* ---------- 5b. Small ask: a gentle yes / maybe-later, never pressure ---------- */
+var meetSection = $('meet');
+var meetActions = $('meetActions');
+var meetReply = $('meetReply');
+var meetReplyText = $('meetReplyText');
+var meetSend = $('meetSend');
+
+function answerMeet(yes) {
+  var place = $('meetPlace').textContent;
+  var time = $('meetTime').textContent;
+  meetReplyText.textContent =
+      yes ? 'Yay! Thank you, sach mein. See you at ' + place + ', ' + time + '. ✨'
+          : 'Bilkul theek hai. Thank you for reading this far, it means a lot. 🌙';
+  // Optional WhatsApp reply link, only shown when a number is set in index.html
+  var phone = (meetSection.getAttribute('data-whatsapp') || '').replace(/[^0-9]/g, '');
+  if (yes && phone) {
+    var msg = 'Haan, chalo! ☕ ' + place + ', ' + time;
+    meetSend.href = 'https://wa.me/' + phone + '?text=' + encodeURIComponent(msg);
+    meetSend.hidden = false;
+  } else {
+    meetSend.hidden = true;
+  }
+  meetActions.classList.add('done');
+  meetReply.classList.add('show');
+  meetReply.setAttribute('aria-hidden', 'false');
+  if (yes) {
+    var r = meetReplyText.getBoundingClientRect();
+    burst(r.left + r.width / 2, r.top + r.height / 2);
+  }
+}
+
+function resetMeet() {
+  meetActions.classList.remove('done');
+  meetReply.classList.remove('show');
+  meetReply.setAttribute('aria-hidden', 'true');
+  meetSend.hidden = true;
+}
+
+$('meetYes').addEventListener('click', function() { answerMeet(true); });
+$('meetLater').addEventListener('click', function() { answerMeet(false); });
 
 /* ---------- 6. Optional music: an original lullaby, generated live ----------
    Web Audio only (no files, no licensing). Starts only after an explicit click.

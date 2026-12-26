@@ -40,6 +40,16 @@ Tag a version and push it. `.github/workflows/release.yml` creates a GitHub Rele
 git tag v1.0.0 && git push origin v1.0.0
 ```
 
+## The small ask (this branch)
+
+This version adds a "Ek Chai Pe Milein? ☕" section before the closing note. Edit it in `index.html`:
+
+- Place: the text of `#meetPlace`.
+- Time: the text of `#meetTime`.
+- Optional reply link: put a WhatsApp number with country code (digits only, e.g. `919876543210`) in `data-whatsapp` on `<section id="meet">`. When set, a "Send a reply 💬" button appears after "Haan, chalo!" and opens WhatsApp with a prefilled message. Leave it empty to hide the button.
+
+"Maybe another time" always gets a kind reply, with no follow-up.
+
 ## Notes
 
 - Music is off by default. The ♪ button plays a short original lullaby (pad, bass and music-box melody) generated in the browser (Web Audio), so there are no audio files or licensing concerns.
