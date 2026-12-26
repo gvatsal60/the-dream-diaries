@@ -191,7 +191,7 @@ function scrollToId(id) {
 }
 
 $('enterBtn').addEventListener('click', function() {
-  replayId += 1;                      // cancel any replay still in progress
+  replayId += 1;                   // cancel any replay still in progress
   body.classList.remove('locked'); // unlock scrolling
   requestAnimationFrame(function() { scrollToId('queen'); });
 });
