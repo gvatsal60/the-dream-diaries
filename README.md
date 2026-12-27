@@ -66,7 +66,7 @@
 | 2 | **Sapno Ki Rani 👑** | A shimmering title with a bobbing crown and floating sparkles. |
 | 3 | **Three Little Appreciations** | Glass cards for *Your Smile ☀️*, *Your Vibe ✨* and *Your Presence 🌸* that lift on hover or tap. |
 | 4 | **A Little Secret** | **Ek Secret Bataun? 🤫** reveals a message with a sparkle burst. |
-| 5 | **Ek Chai Pe Milein? ☕** | She picks a place and a date and time. Her answer is sent to you by email. |
+| 5 | **Ek Chai Pe Milein? ☕** | She picks a place and a date and time, then sends it to you on WhatsApp with one tap (or by email). |
 | 6 | **A Little Note** | A closing note under the moon, and a button to replay the whole dream. |
 
 ## ✨ Features
@@ -75,7 +75,7 @@
 - 📱 **Mobile first:** built for a phone screen first, then scales up to tablets and desktops. Uses safe-area insets and `svh` units.
 - 🎬 **Smooth motion:** scroll-triggered reveals, light parallax and micro-interactions. The animation loop pauses when the tab is hidden.
 - 🎵 **Original music:** a soft music-box lullaby generated live with the Web Audio API. It only plays after a tap, so nothing autoplays and there's no licensing to worry about.
-- ☕ **Meetup form:** place (with suggestions), date and time (past dates blocked) and an optional note. Sent with [Formspree](https://formspree.io), with a honeypot field to filter bots.
+- 💬 **WhatsApp in one tap:** place (with suggestions), date and time (past dates blocked) and an optional note go to your WhatsApp as a pre-filled message. Email through [Formspree](https://formspree.io) stays as a fallback, with a honeypot field to filter bots.
 - 🔁 **Replay:** relive the whole experience from the start with one tap.
 - ♿ **Accessible:** respects `prefers-reduced-motion`, keeps hidden content out of the tab order and screen readers until it's revealed, and has visible focus styles and ARIA labels.
 - 🪶 **Lightweight:** plain HTML, CSS and JavaScript. No framework and no build step.
@@ -108,19 +108,47 @@ A [Dev Container](.devcontainer/devcontainer.json) is included if you prefer VS 
 | Text in every section | [`src/index.html`](src/index.html) |
 | Colors, fonts and spacing (CSS custom properties in `:root`) | [`src/styles/style.css`](src/styles/style.css) |
 | Animations, form handling and music | [`src/scripts/script.js`](src/scripts/script.js) |
-| Where meetup answers are sent | the `action` URL of `#meetForm` in [`src/index.html`](src/index.html) |
+| Your WhatsApp number | `data-whatsapp` on `<section id="meet">` in [`src/index.html`](src/index.html) |
+| Where email answers are sent | the `action` URL of `#meetForm` in [`src/index.html`](src/index.html) |
 | Place suggestions | the `<datalist id="placeIdeas">` in [`src/index.html`](src/index.html) |
 
-### ☕ Meetup notifications
+### 💬 WhatsApp replies
 
-Answers are sent with `fetch` to the Formspree endpoint in the form's `action`. Formspree then emails the form owner. Each submission contains `place`, `datetime` and `message`, with the subject **"Sapno Ki Rani: chai plan ☕"**.
+The meetup form and the closing note can send messages straight to your WhatsApp with a pre-filled text, so you don't have to rely on email.
+
+1. In [`src/index.html`](src/index.html), set your number on the meet section: `<section id="meet" data-whatsapp="919876543210">`. Use the country code followed by the number, digits only, with no `+` or spaces.
+2. That's it. Once a number is set:
+   - The main button becomes **Haan, WhatsApp karo ☕**. It opens WhatsApp (the app on phones, WhatsApp Web on desktop) with a message like this:
+
+     ```text
+     Haan, chalo! ☕
+
+     📍 Place: A cozy chai tapri
+     🕰️ When: Sat, 9 Jan, 5:30 pm
+     💌 Pakka?
+
+     (Sapno Ki Rani se ✨)
+     ```
+
+   - A **Kuch kehna hai? 💬** button appears in the closing note. It opens a chat that starts with "Hey! Sapno Ki Rani dekha ✨".
+   - Email moves to a small **WhatsApp nahi? Email se bhej do** link, for anyone who doesn't use WhatsApp.
+
+The message is only sent when she taps **Send** in WhatsApp. Links use the official [`wa.me` click-to-chat](https://faq.whatsapp.com/5913398998672934) format.
+
+> [!WARNING]
+> The repository is public, so the number in `data-whatsapp` is visible to anyone who reads the code or the page source.
+
+Leave `data-whatsapp` empty to hide every WhatsApp button and keep only the email form.
+
+### ☕ Email fallback (Formspree)
+
+The email option sends with `fetch` to the Formspree endpoint in the form's `action`. Formspree then emails the form owner. Each submission contains `place`, `datetime` and `message`, with the subject **"Sapno Ki Rani: chai plan ☕"**.
 
 1. Create a form at [formspree.io](https://formspree.io). The free plan is enough.
 2. Replace the `action` URL of `#meetForm` with your form's endpoint.
-3. Optional: turn on push notifications in the Formspree app for instant alerts.
 
 > [!IMPORTANT]
-> Submitting the form, even locally, sends a real message. Formspree endpoints are public by design, so keeping one in the code is fine.
+> Submitting the email option, even locally, sends a real message. Formspree endpoints are public by design, so keeping one in the code is fine.
 
 ## 🌐 Deployment
 

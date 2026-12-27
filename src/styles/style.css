@@ -208,7 +208,20 @@ button:focus-visible, .card:focus-visible { outline: 2px solid var(--pink); outl
 .meet-honeypot { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 .meet-error { margin: 6px 0 0; font-size: .85rem; color: #ffb3c7; text-align: center; }
 .meet-error[hidden] { display: none; }
-.meet-submit { display: block; margin: 18px auto 0; }
+.meet-submit { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 18px auto 0; }
+.meet-submit[hidden] { display: none; }
+/* WhatsApp is the main action when a number is set; email becomes a quiet text link */
+.meet-wa { white-space: nowrap; padding: 16px 24px; background: linear-gradient(120deg, #c9f7d8, #b8e8ff); box-shadow: 0 8px 30px rgba(120, 220, 170, .3); }
+.meet-wa .wa-icon { flex: none; color: #128c4a; }
+.meet-card.has-wa #meetSubmit {
+  margin-top: 14px; padding: 6px 10px; background: none; box-shadow: none; border-radius: 8px;
+  color: var(--muted); font: 400 .85rem var(--sans); text-decoration: underline; text-underline-offset: 3px;
+}
+.meet-card.has-wa #meetSubmit:hover { color: var(--text); transform: none; }
+.note-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 34px; }
+.note-actions .ghost { margin-top: 0; }
+.wa-hello { text-decoration: none; display: inline-block; }
+.wa-hello[hidden] { display: none; }
 .meet-reply {
   opacity: 0; transform: translateY(16px); visibility: hidden;
   transition: opacity 1s var(--ease), transform 1s var(--ease);
