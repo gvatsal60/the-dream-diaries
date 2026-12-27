@@ -4,7 +4,13 @@
   },
   "MD033": {
     "allowed_elements": [
-      "script"
+      "a",
+      "b",
+      "br",
+      "img",
+      "p",
+      "script",
+      "sub"
     ]
   }
 }

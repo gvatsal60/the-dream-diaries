@@ -1,0 +1,3 @@
+# Talisman flags CSS "@keyframes" as a possible key. It is animation syntax, not a secret.
+allowed_patterns:
+  - "@keyframes"
