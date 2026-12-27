@@ -124,13 +124,14 @@ Answers are sent with `fetch` to the Formspree endpoint in the form's `action`. 
 
 ## 🌐 Deployment
 
-The site is deployed to **GitHub Pages** by [`jekyll-gh-pages.yml`](.github/workflows/jekyll-gh-pages.yml) on every push to `master`. The workflow builds `src/` with Jekyll and publishes it.
+The site is deployed to **GitHub Pages** by [`jekyll-gh-pages.yml`](.github/workflows/jekyll-gh-pages.yml). The workflow runs on pushes to `master` or `main` (or manually), builds `src/` with Jekyll, and publishes it only when the run is on the repository's **default branch**. Builds on other branches are not deployed.
 
 To deploy your own copy:
 
 1. Fork the repository.
-2. Go to **Settings → Pages** and set **Source** to **GitHub Actions**.
-3. Push to `master`. Your site appears at `https://<your-username>.github.io/the-dream-diaries/`.
+2. Open the fork's **Actions** tab and click **I understand my workflows, go ahead and enable them**. GitHub disables workflows on new forks until you do this.
+3. Go to **Settings → Pages** and set **Source** to **GitHub Actions**.
+4. Push to your fork's default branch (`master` unless you changed it), or run the workflow from the **Actions** tab. Your site appears at `https://<your-username>.github.io/the-dream-diaries/`.
 
 All asset paths are relative, so the site works under a repository sub-path.
 
