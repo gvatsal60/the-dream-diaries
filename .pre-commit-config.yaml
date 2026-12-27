@@ -109,7 +109,7 @@ repos:
       - id: csslint
         # repo-specific override: CSSLint (2016) cannot parse modern CSS (custom properties, svh, grid fr units)
         # and its parse errors cannot be suppressed, so the site stylesheet is excluded.
-        exclude: ^style\.css$
+        exclude: ^src/styles/style\.css$
   # Nbstripout for stripping output from Jupyter Notebooks
   - repo: https://github.com/kynan/nbstripout
     rev: "0.9.2"
