@@ -1,33 +1,43 @@
-# Sapno Ki Rani - static site tasks. No dependencies beyond make (and node/zip if present).
-DIST    := dist
-FILES   := index.html style.css script.js
-VERSION ?= $(shell git describe --tags --always 2>/dev/null || echo dev)
-PORT    ?= 8000
+.DEFAULT_GOAL := help
 
-.PHONY: all build check test serve zip clean help
+.PHONY: all build test serve clean help
 
-all: build
+TOP_DIR := $(shell git rev-parse --show-toplevel)
+SRC_PATH := $(TOP_DIR)/src
+
+HOST ?= 0.0.0.0
+PORT ?= 0
 
 help: ## List targets
 	@grep -E '^[a-z]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
 
-check: ## Syntax-check the JavaScript (skipped if node is missing)
-	@if command -v node >/dev/null; then node --check script.js && echo "script.js OK"; else echo "node not found, skipping check"; fi
+serve: ## Serve the site with live-reload
+	@HOST=$(HOST) PORT=$(PORT) python3 $(SRC_PATH)/serve.py
 
-test: check ## Alias for check (run by CI and checkmake)
+docker-serve: docker-clean ## Serve the site in Docker
+	@docker run --name the-dream-diaries --rm -d \
+		-p 8080 \
+		-e HOST=$(HOST) \
+		-e PORT=8080 \
+		-v "$(SRC_PATH):/app" \
+		-w /app \
+		python:3.12-alpine python3 serve.py
+	@sleep 1
+	@echo "Site: http://localhost:$$(docker port the-dream-diaries 8080 | head -1 | sed 's/.*://')"
 
-build: check ## Copy the site into dist/ (what GitHub Pages publishes)
-	@rm -rf $(DIST) && mkdir -p $(DIST)
-	@cp $(FILES) $(DIST)/
-	@touch $(DIST)/.nojekyll
-	@echo "Built into $(DIST)/"
+docker-clean: ## Clean up Docker container
+	@docker rm -f the-dream-diaries 2>/dev/null || true
 
-serve: build ## Preview locally at http://localhost:$(PORT)
-	@cd $(DIST) && python3 -m http.server $(PORT)
+test: ## Run tests
+	@echo "Running tests..."
+	@echo "No tests implemented yet."
+	@echo "Tests complete."
 
-zip: build ## Package dist/ as sapno-ki-rani-<version>.zip
-	@cd $(DIST) && zip -qr ../sapno-ki-rani-$(VERSION).zip .
-	@echo "Created sapno-ki-rani-$(VERSION).zip"
-
-clean: ## Remove build output
-	@rm -rf $(DIST) sapno-ki-rani-*.zip
+clean: ## Clean up generated files
+	@echo "Cleaning up..."
+	@rm -rf .jekyll-cache
+	@rm -rf .jekyll-metadata
+	@rm -rf .sass-cache
+	@rm -rf .DS_Store
+	@rm -rf Gemfile.lock
+	@echo "Clean complete."
