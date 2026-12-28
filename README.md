@@ -125,7 +125,7 @@ Replies go through WhatsApp with a pre-filled message, using official [click-to-
   💌 Pakka?
   ```
 
-- **Kuch kehna hai? 💬** (closing note) opens WhatsApp with an empty message, so she can write whatever she likes.
+- **Kuch kehna hai? 💬** (closing note) opens WhatsApp with just "Hi ✨", so she can write whatever she likes. (WhatsApp rejects a link with no number and no text, so this greeting is always included, with or without a number.)
 
 Because no number is set, WhatsApp asks her which chat to send the message to. She picks yours, and the message only goes out when she taps **Send**.
 

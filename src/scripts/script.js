@@ -270,16 +270,21 @@ function waNumber() {
 
 // api.whatsapp.com/send is used instead of wa.me: wa.me redirects there and
 // replaces every emoji with "\uFFFD" (shown as a question mark box) on the way.
+// Pre-filled text when a caller passes none. WhatsApp rejects a click-to-chat
+// link with neither a phone nor a text ("This link is incorrect"), and the
+// closing-note button promises this greeting, so it is used with or without a
+// number.
+var WA_DEFAULT_TEXT = 'Hi ✨';
+
 function waLink(text) {
+  var phone = waNumber();
+  var message = text || WA_DEFAULT_TEXT;
   var params = [];
-  if (waNumber()) {
-    params.push('phone=' + waNumber());
+  if (phone) {
+    params.push('phone=' + phone);
   }
-  if (text) {
-    params.push('text=' + encodeURIComponent(text));
-  }
-  return 'https://api.whatsapp.com/send' +
-         (params.length ? '?' + params.join('&') : '');
+  params.push('text=' + encodeURIComponent(message));
+  return 'https://api.whatsapp.com/send?' + params.join('&');
 }
 
 function meetMessage(place, time, note) {
@@ -373,10 +378,10 @@ meetForm.addEventListener('submit', function(event) {
   showMeetSent(place, time);
 });
 
-// Closing-note button: open WhatsApp with an empty message.
+// Closing-note button: open WhatsApp with just a short greeting.
 // (Guarded: a cached older page may not have this button.)
 if (waHello) {
-  waHello.href = waLink('');
+  waHello.href = waLink(WA_DEFAULT_TEXT);
 }
 var WA_LABEL = meetWaLabel ? meetWaLabel.textContent : '';
 
