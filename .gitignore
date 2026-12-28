@@ -20,3 +20,8 @@ Gemfile.lock
 # Build output
 dist/
 *.zip
+
+# End-to-end tests
+node_modules/
+tests/results/
+tests/report/

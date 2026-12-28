@@ -161,7 +161,10 @@ the-dream-diaries/
 │   └── dependabot.yaml       # Dependency updates
 ├── .devcontainer/            # Ready-to-code dev environment
 ├── .pre-commit-config.yaml   # Linters and formatters (pre-commit.ci)
-├── Makefile                  # serve, docker-serve, test, clean
+├── tests/                    # Playwright end-to-end tests
+├── playwright.config.js      # Test configuration
+├── package.json              # Test dependencies (Playwright)
+├── Makefile                  # serve, docker-serve, test-setup, test, clean
 └── Gemfile                   # GitHub Pages / Jekyll
 ```
 
@@ -175,6 +178,33 @@ the-dream-diaries/
   pip install pre-commit
   pre-commit run --all-files
   ```
+
+## 🧪 Tests
+
+End-to-end tests in [`tests/`](tests) use [Playwright](https://playwright.dev) to drive the real page in Chromium, on a phone-sized screen by default. They run on every pull request through [`e2e-tests.yaml`](.github/workflows/e2e-tests.yaml).
+
+```sh
+make test-setup   # once: installs the npm packages and Chromium
+make test         # runs the whole suite
+npm run test:report   # opens the HTML report of the last run
+```
+
+| Spec | What it checks |
+| --- | --- |
+| `load` | Title and meta tags, standards mode, every asset and favicon loads, versioned CSS/JS, no `wa.me` links, no console errors |
+| `landing` | Locked start, star count per screen size, Enter the Dream, short screens, keyboard focus |
+| `sections` | Scroll reveals, card copy, layout and hover/focus lift, the secret, parallax |
+| `meet` | Every validation case, the exact WhatsApp message (emoji, Hindi, special characters, trimming, notes), resending, blocked popups, configured numbers, time zones |
+| `closing` | The "Kuch kehna hai?" link with and without a number and without JavaScript |
+| `replay` | Both replay buttons reset everything, replaying twice, cancelling a replay |
+| `music` | No autoplay, on/off, reusing the audio context, tab hidden, missing or broken Web Audio |
+| `resilience` | No 2D canvas, no IntersectionObserver, reduced motion, hidden tabs, an older cached page, no JavaScript |
+| `responsive` | No sideways overflow and buttons on screen from 320px phones to 1920px desktops, plus landscape |
+| `dev-server` | `make serve` serves the page the same way GitHub Pages does |
+
+WhatsApp links are intercepted, so the tests never open WhatsApp. The clock is fixed to 1 Jan 2027, 10:00 IST so date checks are repeatable.
+
+Tests for known bugs are marked with `knownBug(<issue>)`. They are expected to fail and link to their GitHub issue. When a bug is fixed, Playwright reports the test as unexpectedly passing, so the marker can be removed.
 
 ## 🤝 Contributing
 

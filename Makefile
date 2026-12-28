@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: all help serve docker-serve docker-clean test clean
+.PHONY: all help serve docker-serve docker-clean test test-setup clean
 
 TOP_DIR := $(shell git rev-parse --show-toplevel)
 SRC_PATH := $(TOP_DIR)/src
@@ -30,10 +30,12 @@ docker-serve: docker-clean ## Serve the site in Docker
 docker-clean: ## Clean up Docker container
 	@docker rm -f $(DOCKER_NAME) 2>/dev/null || true
 
-test: ## Run tests
-	@echo "Running tests..."
-	@echo "No tests implemented yet."
-	@echo "Tests complete."
+test-setup: ## Install the test tools (Node.js packages and Chromium)
+	@npm ci
+	@npx playwright install chromium
+
+test: ## Run the end-to-end tests (run make test-setup once first)
+	@npx playwright test
 
 clean: ## Clean up generated files
 	@echo "Cleaning up..."

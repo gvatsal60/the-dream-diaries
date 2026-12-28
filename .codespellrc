@@ -1,0 +1,3 @@
+[codespell]
+# IST = India Standard Time; afterAll = Playwright test hook
+ignore-words-list = ist,afterall
