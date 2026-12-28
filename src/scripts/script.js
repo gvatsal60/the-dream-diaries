@@ -271,10 +271,15 @@ function waNumber() {
 // api.whatsapp.com/send is used instead of wa.me: wa.me redirects there and
 // replaces every emoji with "\uFFFD" (shown as a question mark box) on the way.
 function waLink(text) {
-  var phone = waNumber();
-  return 'https://api.whatsapp.com/send?' +
-         (phone ? 'phone=' + phone + '&' : '') +
-         'text=' + encodeURIComponent(text);
+  var params = [];
+  if (waNumber()) {
+    params.push('phone=' + waNumber());
+  }
+  if (text) {
+    params.push('text=' + encodeURIComponent(text));
+  }
+  return 'https://api.whatsapp.com/send' +
+         (params.length ? '?' + params.join('&') : '');
 }
 
 function meetMessage(place, time, note) {
@@ -368,10 +373,10 @@ meetForm.addEventListener('submit', function(event) {
   showMeetSent(place, time);
 });
 
-// Closing-note button: start a WhatsApp chat with a friendly first line.
+// Closing-note button: open WhatsApp with an empty message.
 // (Guarded: a cached older page may not have this button.)
 if (waHello) {
-  waHello.href = waLink('Hey! Sapno Ki Rani dekha ✨ ');
+  waHello.href = waLink('');
 }
 var WA_LABEL = meetWaLabel ? meetWaLabel.textContent : '';
 
