@@ -252,21 +252,18 @@ $('replayBtn').addEventListener('click', replay);
 $('replayBtn2').addEventListener('click', replay);
 
 /* ---------- 5b. Small ask: she picks place and date/time and lets you know
-   ---- Main path: open WhatsApp with a pre-filled message to the number in
-   data-whatsapp on #meet (wa.me link, no backend). Fallback: POST to the
-   Formspree endpoint in the form's action, which emails you. */
+   ---- Opens WhatsApp with a pre-filled message (wa.me click-to-chat, no
+   backend). With no number in data-whatsapp, WhatsApp asks her which chat to
+   send it to; with a number, it opens that chat directly. */
 var meetForm = $('meetForm');
 var meetWhatsApp = $('meetWhatsApp');
 var waHello = $('waHello');
-var submitVia = 'email';
-var meetSubmit = $('meetSubmit');
 var meetError = $('meetError');
 var meetReply = $('meetReply');
 var meetReplyText = $('meetReplyText');
 var meetTime = $('meetTime');
-var SUBMIT_LABEL = meetSubmit.textContent;
 
-// WhatsApp number from the page config: digits only, with country code
+// Optional WhatsApp number from the page config: digits only, with country code
 function waNumber() {
   return ($('meet').getAttribute('data-whatsapp') || '').replace(/[^0-9]/g, '');
 }
@@ -277,7 +274,7 @@ function waLink(text) {
 
 function meetMessage(place, time, note) {
   var lines = [
-    'Haan, chalo! ☕', '', '📍 Place: ' + place, '🕰️ When: ' + prettyTime(time)
+    'Haan, chalo! ☕', '', '📍 Place: ' + place, '🕰 When: ' + prettyTime(time)
   ];
   if (note) {
     lines.push('💌 ' + note);
@@ -287,9 +284,9 @@ function meetMessage(place, time, note) {
 }
 
 // Open WhatsApp in a new tab/app; if a popup blocker stops it, navigate
-// instead.
-// ('noopener' is not passed as a feature because it makes window.open return
-// null, which would look like a blocked popup; the opener is cleared instead.)
+// instead. ('noopener' is not passed as a feature because it makes
+// window.open return null, which would look like a blocked popup; the opener
+// is cleared instead.)
 function openWhatsApp(url) {
   var win = window.open(url, '_blank');
   if (win) {
@@ -297,12 +294,6 @@ function openWhatsApp(url) {
   } else {
     window.location.href = url;
   }
-}
-
-// Only send when the form action is a real https endpoint
-function meetEndpoint() {
-  var url = meetForm.getAttribute('action') || '';
-  return /^https:\/\//.test(url) ? url : '';
 }
 
 // Earliest selectable time: now, in local time, for the datetime-local picker
@@ -363,59 +354,16 @@ meetForm.addEventListener('submit', function(event) {
   }
   var place = $('meetPlace').value.trim();
   var time = meetTime.value;
-  if (submitVia === 'whatsapp' && waNumber()) {
-    openWhatsApp(waLink(meetMessage(place, time, $('meetNote').value.trim())));
-    showMeetThanks(place, time);
-    return;
-  }
-  var endpoint = meetEndpoint();
-  if (!endpoint) {
-    // No endpoint configured: show the reply, nothing is sent
-    console.info(
-        'Meet form: no endpoint configured, submission not sent (preview mode).');
-    showMeetThanks(place, time);
-    return;
-  }
-  var data = new FormData(meetForm);
-  data.set('datetime', prettyTime(time) + ' (' + time + ')');
-  meetSubmit.disabled = true;
-  meetSubmit.textContent = 'Bhej rahe hain... ✨';
-  fetch(endpoint,
-        {method : 'POST', body : data, headers : {Accept : 'application/json'}})
-      .then(function(response) {
-        if (!response.ok) {
-          throw new Error('HTTP ' + response.status);
-        }
-        showMeetThanks(place, time);
-      })
-      .catch(function() {
-        showMeetError('Oops, message nahi gaya. Ek baar phir try karo?');
-      })
-      .then(function() {
-        meetSubmit.disabled = false;
-        meetSubmit.textContent = SUBMIT_LABEL;
-      });
+  openWhatsApp(waLink(meetMessage(place, time, $('meetNote').value.trim())));
+  showMeetThanks(place, time);
 });
 
-// Remember which button sent the form (Enter key falls back to the first one)
-[meetWhatsApp, meetSubmit].forEach(function(btn) {
-  btn.addEventListener(
-      'click', function() { submitVia = btn.getAttribute('data-via'); });
-});
+// Closing-note button: start a WhatsApp chat with a friendly first line
+waHello.href = waLink('Hey! Sapno Ki Rani dekha ✨ ');
 
-// Show the WhatsApp options only when a number is configured
-if (waNumber()) {
-  meetWhatsApp.hidden = false;
-  meetForm.classList.add('has-wa');
-  meetSubmit.textContent = 'WhatsApp nahi? Email se bhej do';
-  SUBMIT_LABEL = meetSubmit.textContent;
-  submitVia = 'whatsapp';
-  waHello.href = waLink('Hey! Sapno Ki Rani dekha ✨ ');
-  waHello.hidden = false;
-}
-
-// Clear the red underline as soon as she edits a field
+// Clear the red underline (and the hint) as soon as she edits a field
 meetForm.addEventListener('input', function(event) {
+  meetError.hidden = true;
   if (event.target.getAttribute('aria-invalid') === 'true' &&
       event.target.value.trim() !== '') {
     event.target.setAttribute('aria-invalid', 'false');
@@ -424,7 +372,6 @@ meetForm.addEventListener('input', function(event) {
 
 function resetMeet() {
   meetForm.reset();
-  submitVia = waNumber() ? 'whatsapp' : 'email';
   meetForm.classList.remove('done');
   meetError.hidden = true;
   meetReply.classList.remove('show');
