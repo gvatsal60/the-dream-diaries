@@ -252,7 +252,7 @@ $('replayBtn').addEventListener('click', replay);
 $('replayBtn2').addEventListener('click', replay);
 
 /* ---------- 5b. Small ask: she picks place and date/time and lets you know
-   ---- Opens WhatsApp with a pre-filled message (wa.me click-to-chat, no
+   ---- Opens WhatsApp with a pre-filled message (click-to-chat link, no
    backend). With no number in data-whatsapp, WhatsApp asks her which chat to
    send it to; with a number, it opens that chat directly. */
 var meetForm = $('meetForm');
@@ -268,8 +268,13 @@ function waNumber() {
   return ($('meet').getAttribute('data-whatsapp') || '').replace(/[^0-9]/g, '');
 }
 
+// api.whatsapp.com/send is used instead of wa.me: wa.me redirects there and
+// replaces every emoji with "\uFFFD" (shown as a question mark box) on the way.
 function waLink(text) {
-  return 'https://wa.me/' + waNumber() + '?text=' + encodeURIComponent(text);
+  var phone = waNumber();
+  return 'https://api.whatsapp.com/send?' +
+         (phone ? 'phone=' + phone + '&' : '') +
+         'text=' + encodeURIComponent(text);
 }
 
 function meetMessage(place, time, note) {

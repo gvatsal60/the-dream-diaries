@@ -113,7 +113,7 @@ A [Dev Container](.devcontainer/devcontainer.json) is included if you prefer VS 
 
 ### 💬 WhatsApp replies
 
-Replies go through WhatsApp with a pre-filled message, using the official [`wa.me` click-to-chat](https://faq.whatsapp.com/5913398998672934) links. There's no backend, no email service and no phone number in the code.
+Replies go through WhatsApp with a pre-filled message, using official [click-to-chat](https://faq.whatsapp.com/5913398998672934) links (`api.whatsapp.com/send`). The shorter `wa.me` form isn't used because its redirect turns emoji into `�`. There's no backend, no email service and no phone number in the code.
 
 - **Haan, WhatsApp karo ☕** (meetup form) checks that a place and time are filled in, then opens WhatsApp (the app on phones, WhatsApp Web on desktop) with this message:
 
