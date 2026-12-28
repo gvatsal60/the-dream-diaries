@@ -284,7 +284,6 @@ function meetMessage(place, time, note) {
   if (note) {
     lines.push('💌 ' + note);
   }
-  lines.push('', '(Sapno Ki Rani se ✨)');
   return lines.join('\n');
 }
 

@@ -123,8 +123,6 @@ Replies go through WhatsApp with a pre-filled message, using official [click-to-
   📍 Place: A cozy chai tapri
   🕰 When: Sat, 9 Jan, 5:30 pm
   💌 Pakka?
-
-  (Sapno Ki Rani se ✨)
   ```
 
 - **Kuch kehna hai? 💬** (closing note) opens WhatsApp with "Hey! Sapno Ki Rani dekha ✨".
