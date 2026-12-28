@@ -256,7 +256,7 @@ $('replayBtn2').addEventListener('click', replay);
    backend). With no number in data-whatsapp, WhatsApp asks her which chat to
    send it to; with a number, it opens that chat directly. */
 var meetForm = $('meetForm');
-var meetWhatsApp = $('meetWhatsApp');
+var meetWaLabel = $('meetWaLabel');
 var waHello = $('waHello');
 var meetError = $('meetError');
 var meetReply = $('meetReply');
@@ -339,10 +339,16 @@ function validateMeet() {
   return ok;
 }
 
-function showMeetThanks(place, time) {
-  meetReplyText.textContent = 'Yay! Thank you, sach mein. See you at ' + place +
-                              ', ' + prettyTime(time) + '. ✨';
-  meetForm.classList.add('done');
+// Opening WhatsApp does not mean the message was sent, so this is a nudge to
+// tap Send, not a confirmation. The form stays visible so she can edit the plan
+// or reopen WhatsApp if she closed it without sending.
+function showMeetSent(place, time) {
+  meetReplyText.textContent =
+      'WhatsApp khul gaya ✨ Bas Send dabana, phir milte hain ' + place + ', ' +
+      prettyTime(time) + '.';
+  if (meetWaLabel) {
+    meetWaLabel.textContent = 'WhatsApp phir se kholo ☕';
+  }
   meetReply.classList.add('show');
   meetReply.setAttribute('aria-hidden', 'false');
   var r = meetReplyText.getBoundingClientRect();
@@ -359,11 +365,15 @@ meetForm.addEventListener('submit', function(event) {
   var place = $('meetPlace').value.trim();
   var time = meetTime.value;
   openWhatsApp(waLink(meetMessage(place, time, $('meetNote').value.trim())));
-  showMeetThanks(place, time);
+  showMeetSent(place, time);
 });
 
-// Closing-note button: start a WhatsApp chat with a friendly first line
-waHello.href = waLink('Hey! Sapno Ki Rani dekha ✨ ');
+// Closing-note button: start a WhatsApp chat with a friendly first line.
+// (Guarded: a cached older page may not have this button.)
+if (waHello) {
+  waHello.href = waLink('Hey! Sapno Ki Rani dekha ✨ ');
+}
+var WA_LABEL = meetWaLabel ? meetWaLabel.textContent : '';
 
 // Clear the red underline (and the hint) as soon as she edits a field
 meetForm.addEventListener('input', function(event) {
@@ -376,7 +386,9 @@ meetForm.addEventListener('input', function(event) {
 
 function resetMeet() {
   meetForm.reset();
-  meetForm.classList.remove('done');
+  if (meetWaLabel) {
+    meetWaLabel.textContent = WA_LABEL;
+  }
   meetError.hidden = true;
   meetReply.classList.remove('show');
   meetReply.setAttribute('aria-hidden', 'true');

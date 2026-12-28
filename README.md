@@ -153,6 +153,7 @@ the-dream-diaries/
 │   ├── index.html            # Content and structure of all six scenes
 │   ├── styles/style.css      # Visual design, animations, responsive layout
 │   ├── scripts/script.js     # Stars, sparkles, reveals, form, music, replay
+│   ├── images/               # Favicon (SVG + PNG) and Apple touch icon
 │   └── serve.py              # Tiny local static server used by `make serve`
 ├── docs/assets/              # README banner and previews
 ├── .github/
