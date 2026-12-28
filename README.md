@@ -66,7 +66,7 @@
 | 2 | **Sapno Ki Rani 👑** | A shimmering title with a bobbing crown and floating sparkles. |
 | 3 | **Three Little Appreciations** | Glass cards for *Your Smile ☀️*, *Your Vibe ✨* and *Your Presence 🌸* that lift on hover or tap. |
 | 4 | **A Little Secret** | **Ek Secret Bataun? 🤫** reveals a message with a sparkle burst. |
-| 5 | **Ek Chai Pe Milein? ☕** | She picks a place and a date and time. Her answer is sent to you by email. |
+| 5 | **Ek Chai Pe Milein? ☕** | She picks a place and a date and time, then sends it to you on WhatsApp with one tap. |
 | 6 | **A Little Note** | A closing note under the moon, and a button to replay the whole dream. |
 
 ## ✨ Features
@@ -75,7 +75,7 @@
 - 📱 **Mobile first:** built for a phone screen first, then scales up to tablets and desktops. Uses safe-area insets and `svh` units.
 - 🎬 **Smooth motion:** scroll-triggered reveals, light parallax and micro-interactions. The animation loop pauses when the tab is hidden.
 - 🎵 **Original music:** a soft music-box lullaby generated live with the Web Audio API. It only plays after a tap, so nothing autoplays and there's no licensing to worry about.
-- ☕ **Meetup form:** place (with suggestions), date and time (past dates blocked) and an optional note. Sent with [Formspree](https://formspree.io), with a honeypot field to filter bots.
+- 💬 **WhatsApp in one tap:** place (with suggestions), date and time (past dates blocked) and an optional note open WhatsApp as a pre-filled message. No backend, no email service and no phone number in the code.
 - 🔁 **Replay:** relive the whole experience from the start with one tap.
 - ♿ **Accessible:** respects `prefers-reduced-motion`, keeps hidden content out of the tab order and screen readers until it's revealed, and has visible focus styles and ARIA labels.
 - 🪶 **Lightweight:** plain HTML, CSS and JavaScript. No framework and no build step.
@@ -108,19 +108,29 @@ A [Dev Container](.devcontainer/devcontainer.json) is included if you prefer VS 
 | Text in every section | [`src/index.html`](src/index.html) |
 | Colors, fonts and spacing (CSS custom properties in `:root`) | [`src/styles/style.css`](src/styles/style.css) |
 | Animations, form handling and music | [`src/scripts/script.js`](src/scripts/script.js) |
-| Where meetup answers are sent | the `action` URL of `#meetForm` in [`src/index.html`](src/index.html) |
+| Optional WhatsApp number | `data-whatsapp` on `<section id="meet">` in [`src/index.html`](src/index.html) |
 | Place suggestions | the `<datalist id="placeIdeas">` in [`src/index.html`](src/index.html) |
 
-### ☕ Meetup notifications
+### 💬 WhatsApp replies
 
-Answers are sent with `fetch` to the Formspree endpoint in the form's `action`. Formspree then emails the form owner. Each submission contains `place`, `datetime` and `message`, with the subject **"Sapno Ki Rani: chai plan ☕"**.
+Replies go through WhatsApp with a pre-filled message, using official [click-to-chat](https://faq.whatsapp.com/5913398998672934) links (`api.whatsapp.com/send`). The shorter `wa.me` form isn't used because its redirect turns emoji into `�`. There's no backend, no email service and no phone number in the code.
 
-1. Create a form at [formspree.io](https://formspree.io). The free plan is enough.
-2. Replace the `action` URL of `#meetForm` with your form's endpoint.
-3. Optional: turn on push notifications in the Formspree app for instant alerts.
+- **Haan, WhatsApp karo ☕** (meetup form) checks that a place and time are filled in, then opens WhatsApp (the app on phones, WhatsApp Web on desktop) with this message:
 
-> [!IMPORTANT]
-> Submitting the form, even locally, sends a real message. Formspree endpoints are public by design, so keeping one in the code is fine.
+  ```text
+  Haan, chalo! ☕
+
+  📍 Place: A cozy chai tapri
+  🕰 When: Sat, 9 Jan, 5:30 pm
+  💌 Pakka?
+  ```
+
+- **Kuch kehna hai? 💬** (closing note) opens WhatsApp with an empty message, so she can write whatever she likes.
+
+Because no number is set, WhatsApp asks her which chat to send the message to. She picks yours, and the message only goes out when she taps **Send**.
+
+> [!TIP]
+> To skip the chat picker, put a number in `data-whatsapp` on `<section id="meet">` in [`src/index.html`](src/index.html): country code followed by the number, digits only (for example `919876543210`). The repository is public, so that number would be visible to anyone.
 
 ## 🌐 Deployment
 
@@ -143,6 +153,7 @@ the-dream-diaries/
 │   ├── index.html            # Content and structure of all six scenes
 │   ├── styles/style.css      # Visual design, animations, responsive layout
 │   ├── scripts/script.js     # Stars, sparkles, reveals, form, music, replay
+│   ├── images/               # Favicon (SVG + PNG) and Apple touch icon
 │   └── serve.py              # Tiny local static server used by `make serve`
 ├── docs/assets/              # README banner and previews
 ├── .github/
@@ -176,7 +187,7 @@ Licensed under the [Apache License 2.0](LICENSE).
 ## 💫 Acknowledgments
 
 - Fonts: [Playfair Display](https://fonts.google.com/specimen/Playfair+Display) and [Poppins](https://fonts.google.com/specimen/Poppins) from Google Fonts.
-- Form delivery by [Formspree](https://formspree.io).
+- Replies through [WhatsApp click-to-chat](https://faq.whatsapp.com/5913398998672934).
 - Badges by [Shields.io](https://shields.io).
 
 ---

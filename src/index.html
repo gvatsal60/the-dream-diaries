@@ -9,11 +9,14 @@
   <title>Sapno Ki Rani 👑</title>
   <meta name="description" content="A little digital fairytale, made to make someone smile." />
   <meta name="theme-color" content="#0b0b2b" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👑</text></svg>" />
+  <link rel="icon" href="images/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="images/favicon-48.png" type="image/png" sizes="48x48" />
+  <link rel="icon" href="favicon.ico" sizes="48x48" />
+  <link rel="apple-touch-icon" href="images/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Poppins:wght@300;400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles/style.css" />
+  <link rel="stylesheet" href="styles/style.css?v=20261228" />
 </head>
 <body class="locked">
 
@@ -90,15 +93,17 @@
       </div>
     </section>
 
-    <!-- SECTION 5: A small ask. She picks the place and time; submissions go to Formspree
-         (the form action below). -->
-    <section class="screen" id="meet">
+    <!-- SECTION 5: A small ask. She picks the place and time and sends them on WhatsApp.
+         No number is needed: WhatsApp opens with the message ready and she picks the chat.
+         Optional: put a number in data-whatsapp (country code + number, digits only) to open
+         that chat directly. -->
+    <section class="screen" id="meet" data-whatsapp="">
       <div class="content">
         <p class="eyebrow reveal">One small ask</p>
         <h2 class="section-title reveal" style="--d:.1s">Ek Chai Pe Milein? ☕</h2>
         <p class="lead reveal" style="--d:.2s">Thank you for making ordinary days feel a little lighter. Agar tumhe theek lage, toh ek chhoti si mulaqat? No pressure at all.</p>
 
-        <form class="meet-card reveal" style="--d:.3s" id="meetForm" action="https://formspree.io/f/mljnaloj" method="POST" novalidate>
+        <form class="meet-card reveal" style="--d:.3s" id="meetForm" novalidate>
           <p class="meet-hint">Tum choose karo, jagah aur waqt. I'll be there.</p>
 
           <label class="meet-row" for="meetPlace">
@@ -132,12 +137,12 @@
             </span>
           </label>
 
-          <!-- Formspree extras: email subject and a honeypot that bots fill in -->
-          <input type="hidden" name="_subject" value="Sapno Ki Rani: chai plan ☕" />
-          <input type="text" name="_gotcha" class="meet-honeypot" tabindex="-1" autocomplete="off" aria-hidden="true" />
-
           <p class="meet-error" id="meetError" role="alert" hidden></p>
-          <button class="cta meet-submit" id="meetSubmit" type="submit">Haan, chalo! ☕</button>
+          <button class="cta meet-submit meet-wa" id="meetWhatsApp" type="submit"
+                  aria-label="Haan, chalo! Send the plan on WhatsApp">
+            <svg class="wa-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.4-.2z"/></svg>
+            <span id="meetWaLabel">Haan, WhatsApp karo ☕</span>
+          </button>
         </form>
 
         <div class="meet-reply" id="meetReply" aria-live="polite" aria-hidden="true">
@@ -153,12 +158,15 @@
         <p class="eyebrow reveal">A little note</p>
         <p class="note reveal" style="--d:.15s">Bas itna hi... Kuch log special hote hain, aur unhe batana bhi kabhi kabhi achha lagta hai.</p>
         <p class="sign reveal" style="--d:.3s">Stay magical. Stay you. ✨</p>
-        <button class="ghost reveal" style="--d:.45s" id="replayBtn2">Replay the dream</button>
+        <div class="note-actions reveal" style="--d:.45s">
+          <a class="ghost wa-hello" id="waHello" href="https://api.whatsapp.com/send" target="_blank" rel="noopener">Kuch kehna hai? 💬</a>
+          <button class="ghost" id="replayBtn2">Replay the dream</button>
+        </div>
       </div>
       <footer>Made with a little imagination &amp; a lot of stardust.</footer>
     </section>
   </main>
 
-  <script src="scripts/script.js"></script>
+  <script src="scripts/script.js?v=20261228"></script>
 </body>
 </html>

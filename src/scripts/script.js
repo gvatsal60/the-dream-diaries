@@ -251,21 +251,58 @@ function replay() {
 $('replayBtn').addEventListener('click', replay);
 $('replayBtn2').addEventListener('click', replay);
 
-/* ---------- 5b. Small ask: she picks place and date/time, you get notified
-   ---------- Same approach as the portfolio contact form: POST FormData to a
-   Formspree endpoint (the form's action) and ask for JSON. */
+/* ---------- 5b. Small ask: she picks place and date/time and lets you know
+   ---- Opens WhatsApp with a pre-filled message (click-to-chat link, no
+   backend). With no number in data-whatsapp, WhatsApp asks her which chat to
+   send it to; with a number, it opens that chat directly. */
 var meetForm = $('meetForm');
-var meetSubmit = $('meetSubmit');
+var meetWaLabel = $('meetWaLabel');
+var waHello = $('waHello');
 var meetError = $('meetError');
 var meetReply = $('meetReply');
 var meetReplyText = $('meetReplyText');
 var meetTime = $('meetTime');
-var SUBMIT_LABEL = meetSubmit.textContent;
 
-// Only send when the form action is a real https endpoint
-function meetEndpoint() {
-  var url = meetForm.getAttribute('action') || '';
-  return /^https:\/\//.test(url) ? url : '';
+// Optional WhatsApp number from the page config: digits only, with country code
+function waNumber() {
+  return ($('meet').getAttribute('data-whatsapp') || '').replace(/[^0-9]/g, '');
+}
+
+// api.whatsapp.com/send is used instead of wa.me: wa.me redirects there and
+// replaces every emoji with "\uFFFD" (shown as a question mark box) on the way.
+function waLink(text) {
+  var params = [];
+  if (waNumber()) {
+    params.push('phone=' + waNumber());
+  }
+  if (text) {
+    params.push('text=' + encodeURIComponent(text));
+  }
+  return 'https://api.whatsapp.com/send' +
+         (params.length ? '?' + params.join('&') : '');
+}
+
+function meetMessage(place, time, note) {
+  var lines = [
+    'Haan, chalo! ☕', '', '📍 Place: ' + place, '🕰 When: ' + prettyTime(time)
+  ];
+  if (note) {
+    lines.push('💌 ' + note);
+  }
+  return lines.join('\n');
+}
+
+// Open WhatsApp in a new tab/app; if a popup blocker stops it, navigate
+// instead. ('noopener' is not passed as a feature because it makes
+// window.open return null, which would look like a blocked popup; the opener
+// is cleared instead.)
+function openWhatsApp(url) {
+  var win = window.open(url, '_blank');
+  if (win) {
+    win.opener = null;
+  } else {
+    window.location.href = url;
+  }
 }
 
 // Earliest selectable time: now, in local time, for the datetime-local picker
@@ -307,10 +344,16 @@ function validateMeet() {
   return ok;
 }
 
-function showMeetThanks(place, time) {
-  meetReplyText.textContent = 'Yay! Thank you, sach mein. See you at ' + place +
-                              ', ' + prettyTime(time) + '. ✨';
-  meetForm.classList.add('done');
+// Opening WhatsApp does not mean the message was sent, so this is a nudge to
+// tap Send, not a confirmation. The form stays visible so she can edit the plan
+// or reopen WhatsApp if she closed it without sending.
+function showMeetSent(place, time) {
+  meetReplyText.textContent =
+      'WhatsApp khul gaya ✨ Bas Send dabana, phir milte hain ' + place + ', ' +
+      prettyTime(time) + '.';
+  if (meetWaLabel) {
+    meetWaLabel.textContent = 'WhatsApp phir se kholo ☕';
+  }
   meetReply.classList.add('show');
   meetReply.setAttribute('aria-hidden', 'false');
   var r = meetReplyText.getBoundingClientRect();
@@ -326,37 +369,20 @@ meetForm.addEventListener('submit', function(event) {
   }
   var place = $('meetPlace').value.trim();
   var time = meetTime.value;
-  var endpoint = meetEndpoint();
-  if (!endpoint) {
-    // No endpoint configured: show the reply, nothing is sent
-    console.info(
-        'Meet form: no endpoint configured, submission not sent (preview mode).');
-    showMeetThanks(place, time);
-    return;
-  }
-  var data = new FormData(meetForm);
-  data.set('datetime', prettyTime(time) + ' (' + time + ')');
-  meetSubmit.disabled = true;
-  meetSubmit.textContent = 'Bhej rahe hain... ✨';
-  fetch(endpoint,
-        {method : 'POST', body : data, headers : {Accept : 'application/json'}})
-      .then(function(response) {
-        if (!response.ok) {
-          throw new Error('HTTP ' + response.status);
-        }
-        showMeetThanks(place, time);
-      })
-      .catch(function() {
-        showMeetError('Oops, message nahi gaya. Ek baar phir try karo?');
-      })
-      .then(function() {
-        meetSubmit.disabled = false;
-        meetSubmit.textContent = SUBMIT_LABEL;
-      });
+  openWhatsApp(waLink(meetMessage(place, time, $('meetNote').value.trim())));
+  showMeetSent(place, time);
 });
 
-// Clear the red underline as soon as she edits a field
+// Closing-note button: open WhatsApp with an empty message.
+// (Guarded: a cached older page may not have this button.)
+if (waHello) {
+  waHello.href = waLink('');
+}
+var WA_LABEL = meetWaLabel ? meetWaLabel.textContent : '';
+
+// Clear the red underline (and the hint) as soon as she edits a field
 meetForm.addEventListener('input', function(event) {
+  meetError.hidden = true;
   if (event.target.getAttribute('aria-invalid') === 'true' &&
       event.target.value.trim() !== '') {
     event.target.setAttribute('aria-invalid', 'false');
@@ -365,7 +391,9 @@ meetForm.addEventListener('input', function(event) {
 
 function resetMeet() {
   meetForm.reset();
-  meetForm.classList.remove('done');
+  if (meetWaLabel) {
+    meetWaLabel.textContent = WA_LABEL;
+  }
   meetError.hidden = true;
   meetReply.classList.remove('show');
   meetReply.setAttribute('aria-hidden', 'true');
