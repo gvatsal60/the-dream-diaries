@@ -1,6 +1,6 @@
 // The page keeps working when browser features are missing, motion is reduced,
 // the tab is hidden, or an older cached HTML page meets the new script.
-const {test, expect, knownBug} = require('./support/fixtures');
+const {test, expect} = require('./support/fixtures');
 const {
   openSite,
   enterDream,
@@ -171,8 +171,42 @@ test.describe('without JavaScript', () => {
   test.use({javaScriptEnabled : false});
 
   test('the welcome text can still be read', async ({page}) => {
-    knownBug(14);
     await page.goto('/');
     await expect(page.locator('#welcome h1')).toBeVisible();
   });
+
+  test('every section and its text is visible', async ({page}) => {
+    await page.goto('/');
+    for (const id of ['welcome', 'queen', 'appreciations', 'secret', 'meet',
+                      'note']) {
+      await expect(page.locator('#' + id)).toBeVisible();
+    }
+    const hidden = await page.$$eval(
+        '.reveal', (els) => els.filter((e) => {
+                                 const st = getComputedStyle(e);
+                                 return st.visibility === 'hidden' ||
+                                        st.opacity === '0';
+                               })
+                                .length);
+    expect(hidden).toBe(0);
+  });
+
+  test('the page can be scrolled to the closing note', async ({page}) => {
+    await page.goto('/');
+    await page.locator('#note .note').scrollIntoViewIfNeeded();
+    await expect(page.locator('#note .note')).toBeInViewport();
+  });
+
+  test('the secret stays hidden', async ({page}) => {
+    await page.goto('/');
+    await expect(page.locator('#secretMsg')).toBeHidden();
+  });
+});
+
+test.describe('with JavaScript', () => {
+  test('marks the page with the js class before the first paint',
+       async ({page}) => {
+         await page.goto('/');
+         await expect(page.locator('html')).toHaveClass(/\bjs\b/);
+       });
 });
