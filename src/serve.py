@@ -6,6 +6,8 @@ the local preview renders exactly like the live site instead of falling into
 quirks mode.
 """
 
+import datetime
+import email.utils
 import os
 import re
 from functools import partial
@@ -34,15 +36,48 @@ class PagesHandler(SimpleHTTPRequestHandler):
             path = os.path.join(path, "index.html")
         if not path.endswith((".html", ".htm")) or not os.path.isfile(path):
             return super().send_head()
-        with open(path, "rb") as f:
-            body = FRONT_MATTER.sub(b"", f.read(), count=1)
+        try:
+            with open(path, "rb") as f:
+                mtime = os.fstat(f.fileno()).st_mtime
+                raw = f.read()
+        except OSError:
+            # Unreadable, or removed after the isfile() check: same 404 the
+            # standard handler would send.
+            self.send_error(HTTPStatus.NOT_FOUND, "File not found")
+            return None
+        last_modified = int(mtime)
+        stamp = self.date_time_string(last_modified)
+        if self._not_modified_since(last_modified):
+            self.send_response(HTTPStatus.NOT_MODIFIED)
+            self.send_header("Last-Modified", stamp)
+            self.end_headers()
+            return None
+        body = FRONT_MATTER.sub(b"", raw, count=1)
         self.send_response(HTTPStatus.OK)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
+        self.send_header("Last-Modified", stamp)
         self.end_headers()
         if self.command != "HEAD":
             self.wfile.write(body)
         return None
+
+    def _not_modified_since(self, last_modified: int) -> bool:
+        """True when If-Modified-Since says the client copy is current.
+
+        Follows the standard handler: ignored when If-None-Match is present
+        or the date cannot be parsed.
+        """
+        header = self.headers.get("If-Modified-Since")
+        if not header or "If-None-Match" in self.headers:
+            return False
+        try:
+            since = email.utils.parsedate_to_datetime(header)
+        except (TypeError, ValueError, IndexError, OverflowError):
+            return False
+        if since.tzinfo is None:
+            since = since.replace(tzinfo=datetime.UTC)
+        return last_modified <= since.timestamp()
 
 
 # Serve files from src/, wherever the script is run from

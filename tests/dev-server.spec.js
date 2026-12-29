@@ -1,7 +1,7 @@
 // `make serve` (src/serve.py) is the documented way to preview the site.
 // It should serve a page that renders like the deployed one.
 const {test, expect} = require('./support/fixtures');
-const {spawn} = require('child_process');
+const {spawn, spawnSync} = require('child_process');
 const path = require('path');
 
 let server;
@@ -71,5 +71,12 @@ test.describe('local preview server (make serve)', () => {
                   .filter((n) => n.nodeType === 3 && n.textContent.trim())
                   .map((n) => n.textContent.trim()));
     expect(stray).toEqual([]);
+  });
+
+  test('serve.py unit tests pass (unreadable files, revalidation)', () => {
+    const res =
+        spawnSync('python3', [ '-m', 'unittest', 'tests/serve_test.py' ],
+                  {cwd : path.join(__dirname, '..'), encoding : 'utf8'});
+    expect(res.status, res.stderr).toBe(0);
   });
 });
