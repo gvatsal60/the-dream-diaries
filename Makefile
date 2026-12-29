@@ -31,15 +31,8 @@ docker-serve: docker-clean ## Serve the site in Docker
 docker-clean: ## Clean up Docker container
 	@docker rm -f $(DOCKER_NAME) 2>/dev/null || true
 
-# Installs once, and again only when package-lock.json changes.
-TEST_STAMP := node_modules/.test-setup
-
-$(TEST_STAMP): package-lock.json
-	@npm ci
-	@npx playwright install --with-deps chromium
-	@touch $@
-
-test-setup: $(TEST_STAMP) ## Install the test tools (Node.js packages, Chromium and, on Linux, its system libraries)
+test-setup: ## Install the test tools when missing or out of date (Node.js packages, Chromium and, on Linux, its system libraries)
+	@sh tests/support/setup.sh
 
 test: test-setup ## Run the end-to-end tests (includes the Python tests)
 	@npx playwright test
@@ -47,15 +40,8 @@ test: test-setup ## Run the end-to-end tests (includes the Python tests)
 test-python: ## Run only the Python tests for src/serve.py
 	@python3 -m unittest discover -s tests -p '*_test.py' -v
 
-TEST_IMAGE := the-dream-diaries-test
-TEST_CONTAINER := the-dream-diaries-test-run
-
 docker-test: ## Run all tests in Docker (report copied to tests/report)
-	@docker build -f tests/Dockerfile -t $(TEST_IMAGE) $(TOP_DIR)
-	@docker rm -f $(TEST_CONTAINER) >/dev/null 2>&1 || true
-	@docker run --name $(TEST_CONTAINER) $(TEST_IMAGE); status=$$?; \
-		docker cp $(TEST_CONTAINER):/app/tests/report $(TOP_DIR)/tests/ >/dev/null 2>&1; \
-		docker rm $(TEST_CONTAINER) >/dev/null; exit $$status
+	@sh tests/support/docker-test.sh
 
 clean: ## Clean up generated files
 	@echo "Cleaning up..."

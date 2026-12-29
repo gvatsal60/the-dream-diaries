@@ -1,9 +1,21 @@
-.git
-node_modules
+# Docker build context for tests/Dockerfile. The Dockerfile copies only an
+# allowlist (Makefile, playwright.config.js, package files, src/, tests/); these
+# rules keep anything else out of the context as well.
+*
+!Makefile
+!playwright.config.js
+!package.json
+!package-lock.json
+!src/
+!src/**
+!tests/
+!tests/**
+# Generated or local files inside the allowed folders
 tests/results
 tests/report
 **/__pycache__
-.mypy_cache
-.ruff_cache
-dist
-_site
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/.npmrc

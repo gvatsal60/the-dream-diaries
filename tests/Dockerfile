@@ -16,7 +16,11 @@ USER pwuser
 COPY --chown=pwuser:pwuser package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 
-COPY --chown=pwuser:pwuser . .
+# Only what the tests need. Nothing else from the checkout (for example local
+# credential files) is copied into the image, where test code could read it.
+COPY --chown=pwuser:pwuser Makefile playwright.config.js ./
+COPY --chown=pwuser:pwuser src ./src
+COPY --chown=pwuser:pwuser tests ./tests
 
 ENV CI=1
 CMD ["npx", "playwright", "test"]

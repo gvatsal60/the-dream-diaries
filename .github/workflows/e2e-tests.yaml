@@ -22,12 +22,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - name: Install dependencies
-        run: npm ci
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
-      - name: Run tests (Playwright, plus the Python tests via tests/dev-server.spec.js)
-        run: npx playwright test
+      - name: Run tests
+        # Same entry point as locally: installs the npm packages and Chromium
+        # (with its system libraries), then runs Playwright, which includes
+        # the Python tests via tests/dev-server.spec.js.
+        run: make test
       - name: Upload report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

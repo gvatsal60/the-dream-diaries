@@ -33,3 +33,6 @@ __pycache__/
 # Left behind only if a test-server run is killed mid-way
 src-guard-*/
 src/.guard-*
+
+# Lock held while make test-setup installs
+.test-setup.lock/

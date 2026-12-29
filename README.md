@@ -190,7 +190,7 @@ make docker-test      # everything inside Docker (no Node.js or browser needed)
 npm run test:report   # opens the HTML report of the last run
 ```
 
-`make test` runs `make test-setup` first. That installs the npm packages and Chromium once (plus Chromium's system libraries on Debian/Ubuntu, which may ask for sudo), and again only when `package-lock.json` changes. `make docker-test` builds [`tests/Dockerfile`](tests/Dockerfile) from the official Playwright image and copies the HTML report to `tests/report`.
+`make test` runs `make test-setup` first. That installs the npm packages and Chromium (plus Chromium's system libraries on Debian/Ubuntu, which may ask for sudo) only when something is missing: on the first run, after `package.json` or `package-lock.json` changes, or when Chromium has been removed. Setup runs that start together wait for each other. CI uses the same `make test`. `make docker-test` builds [`tests/Dockerfile`](tests/Dockerfile) from the official Playwright image, copies in only the files the tests need, and copies the HTML report to `tests/report`. It fails if the tests fail or the report cannot be copied, and parallel runs use separate containers.
 
 The Python unit tests ([`tests/serve_test.py`](tests/serve_test.py), for `make serve`) also run as part of the Playwright suite, from `tests/dev-server.spec.js`, so `make test`, `make docker-test` and CI all include them.
 
