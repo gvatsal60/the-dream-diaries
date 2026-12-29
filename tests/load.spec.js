@@ -74,10 +74,20 @@ test.describe('page load', () => {
 
   test('never uses wa.me links, which break emoji', async ({page, request}) => {
     await openSite(page);
-    expect(await page.content()).not.toContain('wa.me/');
-    const script = await request.get('/scripts/script.js');
-    // The explanatory comment may mention wa.me; no code may build such a URL.
-    expect(await script.text()).not.toMatch(/['"]https:\/\/wa\.me/);
+    expect(await page.content()).not.toContain('wa.me');
+    const hrefs = await page.$$eval('a[href]', (els) => els.map((a) => a.href));
+    expect(hrefs.filter((h) => h.includes('wa.me'))).toEqual([]);
+    // Source check with comments removed (the code explains why wa.me is not
+    // used). Any mention left, quoted, in a template literal or concatenated,
+    // fails the test. Trailing comments start with whitespace + "//", which
+    // never matches the "https://" inside strings.
+    const code = (await (await request.get('/scripts/script.js')).text())
+                     .replace(/\/\*[\s\S]*?\*\//g, '')
+                     .replace(/(^|\s)\/\/.*$/gm, '$1');
+    expect(code).not.toMatch(/wa\s*\.\s*me|['"`]wa['"`]\s*\+/);
+    expect(code).toContain('https://api.whatsapp.com/send');
+    // Opening WhatsApp is also checked at runtime: the whatsapp fixture fails
+    // any test that opens a wa.me link.
   });
 
   test('has no console errors through a full visit', async ({page}) => {

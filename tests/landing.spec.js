@@ -59,7 +59,11 @@ test.describe('landing', () => {
     });
 
     test.describe('on a wide screen', () => {
-      test.use({viewport : {width : 1366, height : 768}});
+      test.use({
+        viewport : {width : 1366, height : 768},
+        isMobile : false,
+        hasTouch : false
+      });
       test('creates 140 stars', async ({page}) => {
         await openSite(page);
         await expect(page.locator('#stars .star')).toHaveCount(140);

@@ -30,9 +30,9 @@ docker-serve: docker-clean ## Serve the site in Docker
 docker-clean: ## Clean up Docker container
 	@docker rm -f $(DOCKER_NAME) 2>/dev/null || true
 
-test-setup: ## Install the test tools (Node.js packages and Chromium)
+test-setup: ## Install the test tools (Node.js packages, Chromium and, on Linux, its system libraries)
 	@npm ci
-	@npx playwright install chromium
+	@npx playwright install --with-deps chromium
 
 test: ## Run the end-to-end tests (run make test-setup once first)
 	@npx playwright test

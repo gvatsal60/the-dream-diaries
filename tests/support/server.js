@@ -18,8 +18,11 @@ const FRONT_MATTER = /^---\r?\n[\s\S]*?^---\r?\n/m;
 
 http.createServer((req, res) => {
       const url = new URL(req.url, 'http://localhost');
-      let file = path.join(ROOT, decodeURIComponent(url.pathname));
-      if (!file.startsWith(ROOT)) {
+      let file = path.resolve(ROOT, '.' + decodeURIComponent(url.pathname));
+      // Reject anything outside src/, including siblings like "src-old/"
+      // that a plain string-prefix check would let through.
+      const rel = path.relative(ROOT, file);
+      if (rel.startsWith('..') || path.isAbsolute(rel)) {
         res.writeHead(403).end();
         return;
       }

@@ -4,36 +4,61 @@ const {test, expect, knownBug} = require('./support/fixtures');
 const {spawn} = require('child_process');
 const path = require('path');
 
-const PORT = 4189;
 let server;
+let baseUrl;
 
-// One worker, in order, so the tests share one server on a fixed port.
-test.describe.configure({mode : 'default'});
+// Serial, so the tests share one server.
+test.describe.configure({mode : 'serial'});
 
 test.describe('local preview server (make serve)', () => {
   test.beforeAll(async () => {
-    server = spawn(
-        'python3', [ path.join(__dirname, '..', 'src', 'serve.py') ],
-        {env : {...process.env, HOST : '127.0.0.1', PORT : String(PORT)}});
-    await new Promise((resolve, reject) => {
-      server.stdout.on('data',
-                       (d) => String(d).includes('Serving') && resolve());
-      server.on('error', reject);
-      setTimeout(() => reject(new Error('serve.py did not start')), 10000);
+    // Start it exactly as documented. PORT=0 lets serve.py pick a free port,
+    // which it prints, so parallel runs never collide.
+    server = spawn('make', [ '-s', 'serve', 'HOST=127.0.0.1', 'PORT=0' ], {
+      cwd : path.join(__dirname, '..'),
+      detached : true, // own process group, so make and python stop together
+    });
+    let output = '';
+    baseUrl = await new Promise((resolve, reject) => {
+      const timer = setTimeout(
+          () => reject(new Error('make serve did not start:\n' + output)),
+          15000);
+      const onData = (d) => {
+        output += d;
+        const m = output.match(/Serving at http:\/\/localhost:(\d+)/);
+        if (m) {
+          clearTimeout(timer);
+          resolve(`http://127.0.0.1:${m[1]}`);
+        }
+      };
+      server.stdout.on('data', onData);
+      server.stderr.on('data', onData);
+      server.on('error', (e) => {
+        clearTimeout(timer);
+        reject(e);
+      });
+      server.on('exit', (code) => {
+        clearTimeout(timer);
+        reject(new Error(`make serve exited with ${code}:\n` + output));
+      });
     });
   });
 
-  test.afterAll(() => server && server.kill());
+  test.afterAll(() => {
+    if (server && server.exitCode === null) {
+      process.kill(-server.pid);
+    }
+  });
 
   test('serves the page', async ({request}) => {
-    const res = await request.get(`http://127.0.0.1:${PORT}/`);
+    const res = await request.get(`${baseUrl}/`);
     expect(res.status()).toBe(200);
   });
 
   test('the page starts with the doctype, not Jekyll front matter',
        async ({request}) => {
          knownBug(12);
-         const res = await request.get(`http://127.0.0.1:${PORT}/`);
+         const res = await request.get(`${baseUrl}/`);
          expect((await res.text()).trimStart().slice(0, 15).toLowerCase())
              .toBe('<!doctype html>');
        });
@@ -41,7 +66,7 @@ test.describe('local preview server (make serve)', () => {
   test('the page renders in standards mode with no stray text', async (
                                                                     {page}) => {
     knownBug(12);
-    await page.goto(`http://127.0.0.1:${PORT}/`);
+    await page.goto(`${baseUrl}/`);
     expect(await page.evaluate(() => document.compatMode)).toBe('CSS1Compat');
     const stray = await page.evaluate(
         () => [...document.body.childNodes]

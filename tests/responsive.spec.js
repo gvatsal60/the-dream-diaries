@@ -11,10 +11,22 @@ const SECTIONS =
 
 for (const [width, height] of SIZES) {
   test.describe(`${width}x${height}`, () => {
-    test.use({viewport : {width, height}});
+    // Tablet-and-up sizes run as a desktop browser (no phone emulation or
+    // touch); phone sizes, including landscape, keep the Pixel 7 settings.
+    const desktop = width >= 1024 && width > height;
+    test.use(desktop ? {
+      viewport : {width, height},
+      isMobile : false,
+      hasTouch : false,
+      deviceScaleFactor : 1
+    }
+                     : {viewport : {width, height}});
 
     test('no section overflows sideways and every button fits on screen',
          async ({page}) => {
+           expect(await page.evaluate(
+                      () => matchMedia('(pointer: coarse)').matches))
+               .toBe(!desktop);
            await openSite(page);
            await enterDream(page);
            for (const id of SECTIONS) {

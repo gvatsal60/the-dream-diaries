@@ -184,7 +184,7 @@ the-dream-diaries/
 End-to-end tests in [`tests/`](tests) use [Playwright](https://playwright.dev) to drive the real page in Chromium, on a phone-sized screen by default. They run on every pull request through [`e2e-tests.yaml`](.github/workflows/e2e-tests.yaml).
 
 ```sh
-make test-setup   # once: installs the npm packages and Chromium
+make test-setup   # once: installs the npm packages, Chromium and (on Linux) its system libraries
 make test         # runs the whole suite
 npm run test:report   # opens the HTML report of the last run
 ```
@@ -200,9 +200,9 @@ npm run test:report   # opens the HTML report of the last run
 | `music` | No autoplay, on/off, reusing the audio context, tab hidden, missing or broken Web Audio |
 | `resilience` | No 2D canvas, no IntersectionObserver, reduced motion, hidden tabs, an older cached page, no JavaScript |
 | `responsive` | No sideways overflow and buttons on screen from 320px phones to 1920px desktops, plus landscape |
-| `dev-server` | `make serve` serves the page the same way GitHub Pages does |
+| `dev-server` | `make serve` (started through make, on a free port) serves the page the same way GitHub Pages does |
 
-WhatsApp links are intercepted, so the tests never open WhatsApp. The clock is fixed to 1 Jan 2027, 10:00 IST so date checks are repeatable.
+Each run starts its own server on a free port and writes to its own `tests/results/run-<port>/` folder, so runs never share a server. WhatsApp links are intercepted, so the tests never open WhatsApp, and any test that opens a `wa.me` link fails. The clock is fixed to 1 Jan 2027, 10:00 IST so date checks are repeatable.
 
 Tests for known bugs are marked with `knownBug(<issue>)`. They are expected to fail and link to their GitHub issue. When a bug is fixed, Playwright reports the test as unexpectedly passing, so the marker can be removed.
 

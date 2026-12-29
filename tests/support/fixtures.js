@@ -16,15 +16,22 @@ const test = base.test.extend({
     async ({context}, use) => {
       const opened = [];
       await context.route(/^https:\/\/(api\.whatsapp\.com|wa\.me)\//,
-                          (route) => {
-                            opened.push(route.request().url());
-                            route.fulfill({
+                          async (route) => {
+                            const url = route.request().url();
+                            await route.fulfill({
                               status : 200,
                               contentType : 'text/html',
                               body : '<title>WhatsApp (stub)</title>'
                             });
+                            // Recorded only once the stub has answered, so a
+                            // test that waits for it never ends mid-response.
+                            opened.push(url);
                           });
       await use(opened);
+      // wa.me replaces emoji with "\uFFFD", so no test may ever open it.
+      base.expect(opened.filter((u) => u.startsWith('https://wa.me/')),
+                  'no wa.me links opened')
+          .toEqual([]);
     },
     {auto : true}
   ],
@@ -33,7 +40,7 @@ const test = base.test.extend({
     async ({context}, use) => {
       await context.route(
           /^https:\/\/fonts\.(googleapis|gstatic)\.com\//,
-          (route) => route.fulfill(
+          async (route) => route.fulfill(
               {status : 200, contentType : 'text/css', body : ''}));
       await use();
     },
