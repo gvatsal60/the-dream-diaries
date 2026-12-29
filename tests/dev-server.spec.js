@@ -1,6 +1,6 @@
 // `make serve` (src/serve.py) is the documented way to preview the site.
 // It should serve a page that renders like the deployed one.
-const {test, expect, knownBug} = require('./support/fixtures');
+const {test, expect} = require('./support/fixtures');
 const {spawn} = require('child_process');
 const path = require('path');
 
@@ -57,7 +57,6 @@ test.describe('local preview server (make serve)', () => {
 
   test('the page starts with the doctype, not Jekyll front matter',
        async ({request}) => {
-         knownBug(12);
          const res = await request.get(`${baseUrl}/`);
          expect((await res.text()).trimStart().slice(0, 15).toLowerCase())
              .toBe('<!doctype html>');
@@ -65,7 +64,6 @@ test.describe('local preview server (make serve)', () => {
 
   test('the page renders in standards mode with no stray text', async (
                                                                     {page}) => {
-    knownBug(12);
     await page.goto(`${baseUrl}/`);
     expect(await page.evaluate(() => document.compatMode)).toBe('CSS1Compat');
     const stray = await page.evaluate(
