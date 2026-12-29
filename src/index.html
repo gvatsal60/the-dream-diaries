@@ -16,7 +16,21 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Poppins:wght@300;400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles/style.css?v=20261229a" />
+  <!-- Marks that JavaScript runs, before any paint. The hide-until-revealed
+       and locked-page styles depend on it, so the page stays readable without
+       JavaScript. If script.js never finishes starting (failed to load or
+       threw), the marker is removed at load so everything shows instead. -->
+  <script>
+    (function (root) {
+      root.className += ' js';
+      window.addEventListener('load', function () {
+        if (!window.__dreamReady) {
+          root.classList.remove('js');
+        }
+      });
+    })(document.documentElement);
+  </script>
+  <link rel="stylesheet" href="styles/style.css?v=20261229b" />
 </head>
 <body class="locked">
 
@@ -167,6 +181,6 @@
     </section>
   </main>
 
-  <script src="scripts/script.js?v=20261229a"></script>
+  <script src="scripts/script.js?v=20261229b"></script>
 </body>
 </html>
