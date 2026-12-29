@@ -1,0 +1,342 @@
+// "Ek Chai Pe Milein?" form: validation and the WhatsApp message.
+// "Now" is fixed to Fri 1 Jan 2027, 10:00 IST (see support/fixtures.js).
+const {test, expect, knownBug} = require('./support/fixtures');
+const {
+  openSite,
+  enterDream,
+  showSection,
+  fillMeet,
+  waitForWhatsApp,
+  withNumber,
+} = require('./support/helpers');
+
+const CLOCK = '\uD83D\uDD70'; // 🕰 as used in the message
+const ERROR_TEXT = 'Bas jagah aur waqt choose kar lo. 🙂';
+
+async function openMeet(page, options) {
+  await openSite(page, options);
+  await enterDream(page);
+  await showSection(page, 'meet');
+  await expect(page.locator('#meetForm')).toHaveClass(/\bin\b/);
+}
+
+const submit = (page) => page.locator('#meetWhatsApp').click();
+
+test.describe('meetup form: content', () => {
+  test('shows the ask, the fields and one WhatsApp button', async ({page}) => {
+    await openMeet(page);
+    await expect(page.locator('#meet .section-title'))
+        .toHaveText('Ek Chai Pe Milein? ☕');
+    await expect(page.locator('#meet .meet-hint'))
+        .toHaveText("Tum choose karo, jagah aur waqt. I'll be there.");
+    await expect(page.locator('#meet button')).toHaveCount(1);
+    await expect(page.locator('#meetWhatsApp'))
+        .toHaveText('Haan, WhatsApp karo ☕');
+    await expect(page.locator('#meetWhatsApp'))
+        .toHaveAttribute('type', 'submit');
+    await expect(page.locator('#meetWhatsApp'))
+        .toHaveAccessibleName('Haan, chalo! Send the plan on WhatsApp');
+  });
+
+  test('has no email or form-service leftovers', async ({page}) => {
+    await openMeet(page);
+    const form = page.locator('#meetForm');
+    expect(await form.getAttribute('action')).toBeNull();
+    await expect(page.locator('[name="_gotcha"], [name="_subject"]'))
+        .toHaveCount(0);
+    expect(await page.content()).not.toContain('formspree');
+  });
+
+  test('offers four place ideas', async ({page}) => {
+    await openMeet(page);
+    await expect(page.locator('#meetPlace'))
+        .toHaveAttribute('list', 'placeIdeas');
+    const ideas = await page.$$eval('#placeIdeas option',
+                                    (els) => els.map((o) => o.value));
+    expect(ideas).toEqual([
+      'Your favourite café', 'A cozy chai tapri', 'A quiet bookstore café',
+      'Ice cream place'
+    ]);
+  });
+
+  test('limits the place to 80 and the note to 200 characters', async (
+                                                                    {page}) => {
+    await openMeet(page);
+    await page.locator('#meetPlace').pressSequentially('p'.repeat(85));
+    await expect(page.locator('#meetPlace')).toHaveValue('p'.repeat(80));
+    await page.locator('#meetNote').fill('');
+    await expect(page.locator('#meetNote')).toHaveAttribute('maxlength', '200');
+  });
+
+  test('blocks dates before now', async ({page}) => {
+    await openMeet(page);
+    await expect(page.locator('#meetTime'))
+        .toHaveAttribute('min', '2027-01-01T10:00');
+  });
+});
+
+test.describe('meetup form: validation', () => {
+  test('an empty form shows the hint and opens nothing',
+       async ({page, whatsapp}) => {
+         await openMeet(page);
+         await submit(page);
+         await expect(page.locator('#meetError')).toBeVisible();
+         await expect(page.locator('#meetError')).toHaveText(ERROR_TEXT);
+         await expect(page.locator('#meetError'))
+             .toHaveAttribute('role', 'alert');
+         await expect(page.locator('#meetPlace'))
+             .toHaveAttribute('aria-invalid', 'true');
+         await expect(page.locator('#meetTime'))
+             .toHaveAttribute('aria-invalid', 'true');
+         await expect(page.locator('#meetPlace')).toBeFocused();
+         await page.waitForTimeout(500);
+         expect(whatsapp).toEqual([]);
+       });
+
+  test('a place without a time asks for the time', async ({page, whatsapp}) => {
+    await openMeet(page);
+    await fillMeet(page, {place : 'Cafe'});
+    await submit(page);
+    await expect(page.locator('#meetError')).toBeVisible();
+    await expect(page.locator('#meetPlace'))
+        .toHaveAttribute('aria-invalid', 'false');
+    await expect(page.locator('#meetTime'))
+        .toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator('#meetTime')).toBeFocused();
+    expect(whatsapp).toEqual([]);
+  });
+
+  test('a time without a place asks for the place',
+       async ({page, whatsapp}) => {
+         await openMeet(page);
+         await fillMeet(page, {time : '2027-01-09T17:30'});
+         await submit(page);
+         await expect(page.locator('#meetError')).toBeVisible();
+         await expect(page.locator('#meetPlace'))
+             .toHaveAttribute('aria-invalid', 'true');
+         await expect(page.locator('#meetTime'))
+             .toHaveAttribute('aria-invalid', 'false');
+         await expect(page.locator('#meetPlace')).toBeFocused();
+         expect(whatsapp).toEqual([]);
+       });
+
+  test('a place made only of spaces is rejected', async ({page, whatsapp}) => {
+    await openMeet(page);
+    await fillMeet(page, {place : '    ', time : '2027-01-09T17:30'});
+    await submit(page);
+    await expect(page.locator('#meetError')).toBeVisible();
+    await expect(page.locator('#meetPlace'))
+        .toHaveAttribute('aria-invalid', 'true');
+    expect(whatsapp).toEqual([]);
+  });
+
+  test('a time in the past is rejected', async ({page, whatsapp}) => {
+    await openMeet(page);
+    await fillMeet(page, {place : 'Cafe', time : '2026-12-31T18:00'});
+    await submit(page);
+    await expect(page.locator('#meetError')).toBeVisible();
+    await expect(page.locator('#meetTime'))
+        .toHaveAttribute('aria-invalid', 'true');
+    expect(whatsapp).toEqual([]);
+  });
+
+  test('exactly "now" is accepted', async ({page, whatsapp}) => {
+    await openMeet(page);
+    await fillMeet(page, {place : 'Cafe', time : '2027-01-01T10:00'});
+    await submit(page);
+    const wa = await waitForWhatsApp(whatsapp);
+    expect(wa.text).toContain('When: Fri, 1 Jan, 10:00 am');
+  });
+
+  test('the hint and red underline clear as soon as she types',
+       async ({page}) => {
+         await openMeet(page);
+         await submit(page);
+         await expect(page.locator('#meetError')).toBeVisible();
+         await page.locator('#meetPlace').pressSequentially('C');
+         await expect(page.locator('#meetError')).toBeHidden();
+         await expect(page.locator('#meetPlace'))
+             .toHaveAttribute('aria-invalid', 'false');
+         // The time field is still empty, so it keeps its marker.
+         await expect(page.locator('#meetTime'))
+             .toHaveAttribute('aria-invalid', 'true');
+       });
+});
+
+test.describe('meetup form: time zones and long visits', () => {
+  test.describe('in another time zone', () => {
+    test.use({timezoneId : 'America/New_York'});
+
+    test('blocks dates before the visitor\'s local now', async ({page}) => {
+      // 1 Jan 2027, 10:00 IST is 31 Dec 2026, 23:30 in New York.
+      await openMeet(page);
+      await expect(page.locator('#meetTime'))
+          .toHaveAttribute('min', '2026-12-31T23:30');
+    });
+  });
+
+  test('a time that passed while the page was open is rejected',
+       async ({page, whatsapp}) => {
+         knownBug(13);
+         await openMeet(page);
+         // She keeps the page open for two hours, then picks 11:00 today,
+         // which is now in the past.
+         await page.clock.setFixedTime(new Date('2027-01-01T12:00:00+05:30'));
+         await fillMeet(page, {place : 'Cafe', time : '2027-01-01T11:00'});
+         await submit(page);
+         await expect(page.locator('#meetError')).toBeVisible();
+         await page.waitForTimeout(500);
+         expect(whatsapp).toEqual([]);
+       });
+});
+
+test.describe('meetup form: WhatsApp message', () => {
+  test('sends place and time, without a note line when there is no note',
+       async ({page, whatsapp}) => {
+         await openMeet(page);
+         await fillMeet(
+             page, {place : 'A cozy chai tapri', time : '2027-01-09T17:30'});
+         await submit(page);
+         const wa = await waitForWhatsApp(whatsapp);
+         expect(wa.host).toBe('api.whatsapp.com');
+         expect(wa.path).toBe('/send');
+         expect(wa.phone).toBeNull();
+         expect(wa.text).toBe(
+             'Haan, chalo! ☕\n\n📍 Place: A cozy chai tapri\n' + CLOCK +
+             ' When: Sat, 9 Jan, 5:30 pm');
+         expect(whatsapp).toHaveLength(1);
+       });
+
+  test('adds the note on its own line', async ({page, whatsapp}) => {
+    await openMeet(page);
+    await fillMeet(page, {
+      place : 'A cozy chai tapri',
+      time : '2027-01-09T17:30',
+      note : 'Pakka?'
+    });
+    await submit(page);
+    const wa = await waitForWhatsApp(whatsapp);
+    expect(wa.text).toBe('Haan, chalo! ☕\n\n📍 Place: A cozy chai tapri\n' +
+                         CLOCK + ' When: Sat, 9 Jan, 5:30 pm\n💌 Pakka?');
+  });
+
+  test('trims spaces and drops a note made only of spaces',
+       async ({page, whatsapp}) => {
+         await openMeet(page);
+         await fillMeet(
+             page,
+             {place : '   Cafe   ', time : '2027-01-09T17:30', note : '     '});
+         await submit(page);
+         const wa = await waitForWhatsApp(whatsapp);
+         expect(wa.text).toContain('📍 Place: Cafe\n');
+         expect(wa.text).not.toContain('💌');
+       });
+
+  test('keeps emoji, Hindi and URL-special characters intact',
+       async ({page, whatsapp}) => {
+         const place = 'Chai & Co #1 ?100% / चाय ☕';
+         const note = 'a+b=c & see you 😊';
+         await openMeet(page);
+         await fillMeet(page, {place, time : '2027-01-09T17:30', note});
+         await submit(page);
+         const wa = await waitForWhatsApp(whatsapp);
+         expect(wa.text).toContain('📍 Place: ' + place);
+         expect(wa.text).toContain('💌 ' + note);
+         expect(wa.text).not.toContain('\uFFFD');
+         // Nothing leaked into other query parameters.
+         expect([...new URL(wa.raw).searchParams.keys() ]).toEqual([ 'text' ]);
+       });
+
+  test('formats midnight and noon correctly', async ({page, whatsapp}) => {
+    await openMeet(page);
+    await fillMeet(page, {place : 'Cafe', time : '2027-01-10T00:05'});
+    await submit(page);
+    expect((await waitForWhatsApp(whatsapp, 1)).text)
+        .toContain('When: Sun, 10 Jan, 12:05 am');
+    await fillMeet(page, {time : '2027-01-10T12:00'});
+    await submit(page);
+    expect((await waitForWhatsApp(whatsapp, 2)).text)
+        .toContain('When: Sun, 10 Jan, 12:00 pm');
+  });
+
+  test('pressing Enter in a field sends the form', async ({page, whatsapp}) => {
+    await openMeet(page);
+    await fillMeet(page, {place : 'Cafe', time : '2027-01-09T17:30'});
+    await page.locator('#meetPlace').press('Enter');
+    await waitForWhatsApp(whatsapp);
+  });
+
+  test('after opening WhatsApp, asks her to tap Send and keeps the form',
+       async ({page, whatsapp}) => {
+         await openMeet(page);
+         await fillMeet(
+             page, {place : 'A cozy chai tapri', time : '2027-01-09T17:30'});
+         await submit(page);
+         await waitForWhatsApp(whatsapp);
+         const reply = page.locator('#meetReply');
+         await expect(reply).toHaveClass(/\bshow\b/);
+         await expect(reply).toHaveAttribute('aria-hidden', 'false');
+         await expect(page.locator('#meetReplyText'))
+             .toHaveText('WhatsApp khul gaya ✨ Bas Send dabana, phir milte ' +
+                         'hain A cozy chai tapri, Sat, 9 Jan, 5:30 pm.');
+         await expect(page.locator('#meetForm')).toBeVisible();
+         await expect(page.locator('#meetPlace')).toBeEditable();
+         await expect(page.locator('#meetWhatsApp'))
+             .toHaveText('WhatsApp phir se kholo ☕');
+       });
+
+  test('can be sent again with an edited plan', async ({page, whatsapp}) => {
+    await openMeet(page);
+    await fillMeet(page, {place : 'Cafe', time : '2027-01-09T17:30'});
+    await submit(page);
+    await waitForWhatsApp(whatsapp, 1);
+    await fillMeet(page, {place : 'Ice cream place'});
+    await submit(page);
+    const second = await waitForWhatsApp(whatsapp, 2);
+    expect(second.text).toContain('📍 Place: Ice cream place');
+    await expect(page.locator('#meetReplyText'))
+        .toContainText('Ice cream place');
+  });
+
+  test('if the popup is blocked, opens WhatsApp in the same tab',
+       async ({page, whatsapp}) => {
+         await page.addInitScript(() => { window.open = () => null; });
+         await openMeet(page);
+         await fillMeet(page, {place : 'Cafe', time : '2027-01-09T17:30'});
+         await submit(page);
+         const wa = await waitForWhatsApp(whatsapp);
+         await expect(page).toHaveURL(/^https:\/\/api\.whatsapp\.com\/send\?/);
+         expect(wa.text).toContain('📍 Place: Cafe');
+       });
+
+  test('the WhatsApp tab cannot reach back into the site', async ({page}) => {
+    await openMeet(page);
+    await fillMeet(page, {place : 'Cafe', time : '2027-01-09T17:30'});
+    const [popup] = await Promise.all([
+      page.waitForEvent('popup'),
+      submit(page),
+    ]);
+    await popup.waitForLoadState();
+    expect(await popup.evaluate(() => window.opener)).toBeNull();
+  });
+});
+
+test.describe('meetup form: with a WhatsApp number configured', () => {
+  test('sends to that number, keeping only its digits',
+       async ({page, whatsapp}) => {
+         await openMeet(page, {transform : withNumber('+91 98765-43210')});
+         await fillMeet(page, {place : 'Cafe', time : '2027-01-09T17:30'});
+         await submit(page);
+         const wa = await waitForWhatsApp(whatsapp);
+         expect(wa.phone).toBe('919876543210');
+         expect(wa.text).toContain('📍 Place: Cafe');
+       });
+
+  test('ignores a value without any digits', async ({page, whatsapp}) => {
+    await openMeet(page, {transform : withNumber('not-a-number')});
+    await fillMeet(page, {place : 'Cafe', time : '2027-01-09T17:30'});
+    await submit(page);
+    const wa = await waitForWhatsApp(whatsapp);
+    expect(wa.phone).toBeNull();
+  });
+});

@@ -1,3 +1,13 @@
-# Talisman flags CSS "@keyframes" as a possible key. It is animation syntax, not a secret.
+# Talisman false positives in this repo (none of these are secrets):
+# - CSS "@keyframes" animation syntax
+# - the "secret" section of the site (#secret, "A little secret")
+# - "keyboard" and "pass" in test names and docs
+# - GitHub Actions pinned to commit SHAs
+# - integrity hashes in package-lock.json
 allowed_patterns:
   - "@keyframes"
+  - "secret"
+  - "keyboard"
+  - "pass"
+  - "[\\w.-]+/[\\w.-]+@[0-9a-f]{40}"
+  - "sha512-[A-Za-z0-9+/=]+"

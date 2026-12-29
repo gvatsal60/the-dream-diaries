@@ -1,0 +1,17 @@
+{
+  "description": "End-to-end tests for the Sapno Ki Rani static site",
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
+  },
+  "jshintConfig": {
+    "esversion": 11,
+    "loopfunc": true,
+    "node": true
+  },
+  "name": "the-dream-diaries",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "test:report": "playwright show-report tests/report"
+  }
+}
