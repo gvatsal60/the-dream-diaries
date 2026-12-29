@@ -201,6 +201,7 @@ npm run test:report   # opens the HTML report of the last run
 | `resilience` | No 2D canvas, no IntersectionObserver, reduced motion, hidden tabs, an older cached page, no JavaScript |
 | `responsive` | No sideways overflow and buttons on screen from 320px phones to 1920px desktops, plus landscape |
 | `dev-server` | `make serve` (started through make, on a free port) serves the page the same way GitHub Pages does |
+| `test-server` | The test server only serves files from `src/`: encoded `..`, backslashes, nested paths and sibling folders like `src-x/` are refused |
 
 Each run starts its own server on a free port and writes to its own `tests/results/run-<port>/` folder, so runs never share a server. WhatsApp links are intercepted, so the tests never open WhatsApp, and any test that opens a `wa.me` link fails. The clock is fixed to 1 Jan 2027, 10:00 IST so date checks are repeatable.
 
