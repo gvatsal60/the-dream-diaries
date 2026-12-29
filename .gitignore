@@ -29,3 +29,7 @@ tests/report/
 # Python bytecode
 __pycache__/
 *.pyc
+
+# Left behind only if a test-server run is killed mid-way
+src-guard-*/
+src/.guard-*
