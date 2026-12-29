@@ -4,9 +4,12 @@ Covers cases that are hard to reach over HTTP from Playwright, such as an HTML
 file that cannot be read after the existence check.
 """
 
+import functools
 import http.client
 import importlib.util
 import os
+import socket
+import tempfile
 import threading
 import unittest
 from http.server import ThreadingHTTPServer
@@ -33,11 +36,16 @@ class ServeTest(unittest.TestCase):
         self.server.server_close()
         self.thread.join()
 
-    def get(self, path: str, headers: dict[str, str] | None = None):
+    def get(
+        self,
+        path: str,
+        headers: dict[str, str] | None = None,
+        method: str = "GET",
+    ):
         conn = http.client.HTTPConnection(
             "127.0.0.1", self.server.server_port, timeout=5
         )
-        conn.request("GET", path, headers=headers or {})
+        conn.request(method, path, headers=headers or {})
         res = conn.getresponse()
         body = res.read()
         conn.close()
@@ -86,6 +94,108 @@ class ServeTest(unittest.TestCase):
         }
         res, _ = self.get("/", headers)
         self.assertEqual(res.status, 200)
+
+    # ---- Negative cases -------------------------------------------------
+
+    def test_missing_page_returns_404(self) -> None:
+        res, _ = self.get("/does-not-exist.html")
+        self.assertEqual(res.status, 404)
+
+    def test_missing_directory_returns_404(self) -> None:
+        res, _ = self.get("/no-such-dir/")
+        self.assertEqual(res.status, 404)
+
+    def test_cannot_escape_src(self) -> None:
+        # README.md and src/serve.py's parent folder are outside src/.
+        for path in (
+            "/../README.md",
+            "/..%2FREADME.md",
+            "/%2e%2e/%2e%2e/etc/passwd",
+            "/images/../../README.md",
+        ):
+            with self.subTest(path=path):
+                res, body = self.get(path)
+                self.assertEqual(res.status, 404)
+                self.assertNotIn(b"Sapno Ki Rani", body[:200])
+
+    def test_head_sends_headers_without_body(self) -> None:
+        # Raw socket: http.client never reads a body for HEAD, so it could
+        # not tell whether the server wrongly sent one.
+        with socket.create_connection(
+            ("127.0.0.1", self.server.server_port), timeout=5
+        ) as sock:
+            sock.sendall(b"HEAD / HTTP/1.0\r\nHost: x\r\n\r\n")
+            raw = b""
+            while chunk := sock.recv(65536):
+                raw += chunk
+        head, _, body = raw.partition(b"\r\n\r\n")
+        self.assertTrue(head.startswith(b"HTTP/1.0 200"))
+        self.assertIn(b"Last-Modified:", head)
+        self.assertIn(b"Content-Length:", head)
+        self.assertEqual(body, b"")
+
+    def test_future_if_modified_since_still_304(self) -> None:
+        future = "Fri, 01 Jan 2100 00:00:00 GMT"
+        res, _ = self.get("/", {"If-Modified-Since": future})
+        self.assertEqual(res.status, 304)
+
+    def test_non_html_is_unchanged(self) -> None:
+        for name in ("styles/style.css", "scripts/script.js"):
+            with self.subTest(name=name):
+                res, body = self.get("/" + name)
+                self.assertEqual(res.status, 200)
+                with open(os.path.join(SRC, name), "rb") as f:
+                    self.assertEqual(body, f.read())
+
+
+class FrontMatterEdgeCases(unittest.TestCase):
+    """HTML files that must not be changed, served from a temp folder."""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        pages = {
+            "plain.html": b"<!DOCTYPE html><p>no front matter</p>",
+            "late.html": b"<!DOCTYPE html>\n---\n<p>rule</p>\n---\n",
+            "unclosed.html": b"---\ntitle: x\n<!DOCTYPE html><p>open</p>",
+            "only.html": b"---\n---\n<!DOCTYPE html><p>ok</p>",
+        }
+        for name, data in pages.items():
+            with open(os.path.join(self.tmp.name, name), "wb") as f:
+                f.write(data)
+        self.pages = pages
+        folder = self.tmp.name
+        handler = functools.partial(serve.PagesHandler, directory=folder)
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        self.thread = threading.Thread(target=self.server.serve_forever)
+        self.thread.start()
+
+    def tearDown(self) -> None:
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join()
+        self.tmp.cleanup()
+
+    def fetch(self, name: str) -> bytes:
+        conn = http.client.HTTPConnection(
+            "127.0.0.1", self.server.server_port, timeout=5
+        )
+        conn.request("GET", "/" + name)
+        body = conn.getresponse().read()
+        conn.close()
+        return body
+
+    def test_page_without_front_matter_is_unchanged(self) -> None:
+        self.assertEqual(self.fetch("plain.html"), self.pages["plain.html"])
+
+    def test_dashes_later_in_the_page_are_kept(self) -> None:
+        self.assertEqual(self.fetch("late.html"), self.pages["late.html"])
+
+    def test_unclosed_front_matter_is_left_alone(self) -> None:
+        body = self.fetch("unclosed.html")
+        self.assertEqual(body, self.pages["unclosed.html"])
+
+    def test_front_matter_is_removed_only_once(self) -> None:
+        self.assertEqual(self.fetch("only.html"), b"<!DOCTYPE html><p>ok</p>")
 
 
 if __name__ == "__main__":
