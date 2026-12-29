@@ -164,7 +164,7 @@ the-dream-diaries/
 ├── tests/                    # Playwright end-to-end tests
 ├── playwright.config.js      # Test configuration
 ├── package.json              # Test dependencies (Playwright)
-├── Makefile                  # serve, docker-serve, test-setup, test, clean
+├── Makefile                  # serve, docker-serve, test, test-python, docker-test, clean
 └── Gemfile                   # GitHub Pages / Jekyll
 ```
 
@@ -184,10 +184,15 @@ the-dream-diaries/
 End-to-end tests in [`tests/`](tests) use [Playwright](https://playwright.dev) to drive the real page in Chromium, on a phone-sized screen by default. They run on every pull request through [`e2e-tests.yaml`](.github/workflows/e2e-tests.yaml).
 
 ```sh
-make test-setup   # once: installs the npm packages, Chromium and (on Linux) its system libraries
-make test         # runs the whole suite
+make test             # installs the test tools on first run, then runs everything
+make test-python      # only the Python tests for src/serve.py
+make docker-test      # everything inside Docker (no Node.js or browser needed)
 npm run test:report   # opens the HTML report of the last run
 ```
+
+`make test` runs `make test-setup` first. That installs the npm packages and Chromium (plus Chromium's system libraries on Debian/Ubuntu, which may ask for sudo) only when something is missing: on the first run, after `package.json` or `package-lock.json` changes, or when Chromium has been removed. Setup runs that start together wait for each other. CI uses the same `make test`. `make docker-test` builds [`tests/Dockerfile`](tests/Dockerfile) from the official Playwright image, copies in only the files the tests need, and copies the HTML report to `tests/report`. It fails if the tests fail or the report cannot be copied, and parallel runs use separate containers.
+
+The Python unit tests ([`tests/serve_test.py`](tests/serve_test.py), for `make serve`) also run as part of the Playwright suite, from `tests/dev-server.spec.js`, so `make test`, `make docker-test` and CI all include them.
 
 | Spec | What it checks |
 | --- | --- |
