@@ -412,6 +412,22 @@ test.describe('more failure cases', () => {
          await expect(page.locator('#secretMsg')).toHaveClass(/\bshow\b/);
        });
 
+  test('without the stylesheet and without a 2D canvas, the canvas still ' +
+           'takes no space',
+       async ({page}) => {
+         await page.addInitScript(
+             () => { HTMLCanvasElement.prototype.getContext = () => null; });
+         await page.route(/\/styles\/style\.css/,
+                          (route) => route.fulfill({status : 404, body : ''}));
+         await page.goto('/');
+         await page.waitForLoadState('load');
+         await expect(page.locator('#sparkles')).toBeHidden();
+         const box = await page.locator('#sparkles')
+                         .evaluate((el) => el.getBoundingClientRect().height);
+         expect(box).toBe(0);
+         await expect(page.locator('#welcome h1')).toBeVisible();
+       });
+
   test.describe('without the stylesheet on a desktop', () => {
     test.use({
       viewport : {width : 1280, height : 800},

@@ -40,7 +40,9 @@ var ctx = canvas.getContext('2d');
 // pixel ratio, wider than a phone screen, so the browser zooms the page out,
 // resizes, and the canvas grows again. Skip the sparkles in that case.
 // (Stylesheets in <head> finish loading before this script runs.)
-if (ctx && getComputedStyle(canvas).position !== 'absolute') {
+// This applies even without a 2D context: the unstyled canvas would still
+// take 300x150 of space in the page.
+if (getComputedStyle(canvas).position !== 'absolute') {
   canvas.hidden = true;
   ctx = null;
 }
