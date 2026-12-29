@@ -178,12 +178,16 @@ test.describe('meetup form: time zones and long visits', () => {
   test('a time that passed while the page was open is rejected',
        async ({page, whatsapp}) => {
          await openMeet(page);
-         // She keeps the page open for two hours, then picks 11:00 today,
-         // which is now in the past.
-         await page.clock.setFixedTime(new Date('2027-01-01T12:00:00+05:30'));
+         // At 10:00 she picks 11:00 today (still in the future)...
          await fillMeet(page, {place : 'Cafe', time : '2027-01-01T11:00'});
+         // ...then leaves the page open until 12:00 and taps the button
+         // without touching the time field again, so only the submit-time
+         // check can catch it.
+         await page.clock.setFixedTime(new Date('2027-01-01T12:00:00+05:30'));
          await submit(page);
          await expect(page.locator('#meetError')).toBeVisible();
+         await expect(page.locator('#meetTime'))
+             .toHaveAttribute('aria-invalid', 'true');
          await page.waitForTimeout(500);
          expect(whatsapp).toEqual([]);
        });
@@ -209,6 +213,55 @@ test.describe('meetup form: earliest time stays current', () => {
          await submit(page);
          const wa = await waitForWhatsApp(whatsapp);
          expect(wa.text).toContain('When: Fri, 1 Jan, 1:00 pm');
+       });
+
+  test(
+      'reopening the picker while it stays focused refreshes the earliest time',
+      async ({page}) => {
+        await openMeet(page);
+        await page.locator('#meetTime').focus();
+        await page.clock.setFixedTime(new Date('2027-01-01T11:15:00+05:30'));
+        // Still focused: a tap or a key press opens the picker again.
+        await page.locator('#meetTime').dispatchEvent('pointerdown');
+        await expect(page.locator('#meetTime'))
+            .toHaveAttribute('min', '2027-01-01T11:15');
+        await page.clock.setFixedTime(new Date('2027-01-01T11:45:00+05:30'));
+        await page.locator('#meetTime').press('ArrowUp');
+        await expect(page.locator('#meetTime'))
+            .toHaveAttribute('min', '2027-01-01T11:45');
+      });
+
+  test('the current minute is rejected once it has begun',
+       async ({page, whatsapp}) => {
+         await openMeet(page);
+         await page.clock.setFixedTime(new Date('2027-01-01T10:00:30+05:30'));
+         await fillMeet(page, {place : 'Cafe', time : '2027-01-01T10:00'});
+         await submit(page);
+         await expect(page.locator('#meetError')).toBeVisible();
+         await page.waitForTimeout(500);
+         expect(whatsapp).toEqual([]);
+         await fillMeet(page, {time : '2027-01-01T10:01'});
+         await submit(page);
+         const wa = await waitForWhatsApp(whatsapp);
+         expect(wa.text).toContain('When: Fri, 1 Jan, 10:01 am');
+       });
+
+  test('if the clock moves back, a time valid again is accepted',
+       async ({page, whatsapp}) => {
+         // Opened at 12:00, so "min" starts at 12:00.
+         await page.clock.setFixedTime(new Date('2027-01-01T12:00:00+05:30'));
+         await openMeet(page);
+         await expect(page.locator('#meetTime'))
+             .toHaveAttribute('min', '2027-01-01T12:00');
+         // The clock (or time zone) moves back to 10:00. Set 11:00 without
+         // focusing the field, so only the submit handler can refresh "min".
+         await page.clock.setFixedTime(new Date('2027-01-01T10:00:00+05:30'));
+         await fillMeet(page, {place : 'Cafe'});
+         await page.locator('#meetTime')
+             .evaluate((el) => { el.value = '2027-01-01T11:00'; });
+         await submit(page);
+         const wa = await waitForWhatsApp(whatsapp);
+         expect(wa.text).toContain('When: Fri, 1 Jan, 11:00 am');
        });
 
   test('replay refreshes the earliest time', async ({page}) => {
