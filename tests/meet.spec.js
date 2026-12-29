@@ -1,6 +1,6 @@
 // "Ek Chai Pe Milein?" form: validation and the WhatsApp message.
 // "Now" is fixed to Fri 1 Jan 2027, 10:00 IST (see support/fixtures.js).
-const {test, expect, knownBug} = require('./support/fixtures');
+const {test, expect} = require('./support/fixtures');
 const {
   openSite,
   enterDream,
@@ -177,7 +177,6 @@ test.describe('meetup form: time zones and long visits', () => {
 
   test('a time that passed while the page was open is rejected',
        async ({page, whatsapp}) => {
-         knownBug(13);
          await openMeet(page);
          // She keeps the page open for two hours, then picks 11:00 today,
          // which is now in the past.
@@ -188,6 +187,38 @@ test.describe('meetup form: time zones and long visits', () => {
          await page.waitForTimeout(500);
          expect(whatsapp).toEqual([]);
        });
+});
+
+test.describe('meetup form: earliest time stays current', () => {
+  test('the picker\'s earliest time updates when she focuses it',
+       async ({page}) => {
+         await openMeet(page);
+         await expect(page.locator('#meetTime'))
+             .toHaveAttribute('min', '2027-01-01T10:00');
+         await page.clock.setFixedTime(new Date('2027-01-01T12:30:00+05:30'));
+         await page.locator('#meetTime').focus();
+         await expect(page.locator('#meetTime'))
+             .toHaveAttribute('min', '2027-01-01T12:30');
+       });
+
+  test('a time still in the future after a long visit is accepted',
+       async ({page, whatsapp}) => {
+         await openMeet(page);
+         await page.clock.setFixedTime(new Date('2027-01-01T12:00:00+05:30'));
+         await fillMeet(page, {place : 'Cafe', time : '2027-01-01T13:00'});
+         await submit(page);
+         const wa = await waitForWhatsApp(whatsapp);
+         expect(wa.text).toContain('When: Fri, 1 Jan, 1:00 pm');
+       });
+
+  test('replay refreshes the earliest time', async ({page}) => {
+    await openMeet(page);
+    await page.clock.setFixedTime(new Date('2027-01-01T15:00:00+05:30'));
+    await page.locator('#replayBtn').click();
+    await expect(page.locator('body')).toHaveClass(/locked/, {timeout : 10000});
+    await expect(page.locator('#meetTime'))
+        .toHaveAttribute('min', '2027-01-01T15:00');
+  });
 });
 
 test.describe('meetup form: WhatsApp message', () => {

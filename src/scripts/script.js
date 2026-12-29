@@ -365,9 +365,14 @@ function showMeetSent(place, time) {
   burst(r.left + r.width / 2, r.top + r.height / 2);
 }
 
+// The earliest allowed time moves with the clock. Refresh it whenever it
+// matters, so a page left open for hours still rejects times that have passed.
+function refreshMinTime() { meetTime.min = localNow(); }
+
 meetForm.addEventListener('submit', function(event) {
   event.preventDefault();
   meetError.hidden = true;
+  refreshMinTime();
   if (!validateMeet()) {
     showMeetError('Bas jagah aur waqt choose kar lo. 🙂');
     return;
@@ -396,6 +401,7 @@ meetForm.addEventListener('input', function(event) {
 
 function resetMeet() {
   meetForm.reset();
+  refreshMinTime();
   if (meetWaLabel) {
     meetWaLabel.textContent = WA_LABEL;
   }
@@ -406,7 +412,9 @@ function resetMeet() {
       .forEach(function(el) { el.removeAttribute('aria-invalid'); });
 }
 
-meetTime.min = localNow();
+refreshMinTime();
+// Also when she opens the picker, so it does not offer times already gone.
+meetTime.addEventListener('focus', refreshMinTime);
 
 /* ---------- 6. Optional music: an original lullaby, generated live ----------
    Web Audio only (no files, no licensing). Starts only after an explicit click.
