@@ -32,7 +32,8 @@ body {
 }
 /* Before "Enter the Dream" is clicked, only the landing screen is reachable */
 /* Later sections are removed (not clipped) so a short landing screen can still scroll to its button */
-body.locked main > .screen:not(.hero) { display: none; }
+/* Only with JavaScript (.js on <html>): without it the button cannot unlock anything. */
+.js body.locked main > .screen:not(.hero) { display: none; }
 
 /* ---------- Sky background ---------- */
 .sky {
@@ -231,9 +232,13 @@ button:focus-visible, .card:focus-visible { outline: 2px solid var(--pink); outl
 footer { position: absolute; bottom: 24px; left: 0; right: 0; padding: 0 20px; font-size: .78rem; color: var(--muted); letter-spacing: .08em; }
 
 /* ---------- Scroll reveal ---------- */
-.reveal { opacity: 0; transform: translateY(26px); filter: blur(6px);
-  transition: opacity 1s var(--ease) var(--d, 0s), transform 1s var(--ease) var(--d, 0s), filter 1s var(--ease) var(--d, 0s); }
-.reveal:not(.in) { visibility: hidden; }   /* unseen content must not take keyboard focus */
+.reveal { transition: opacity 1s var(--ease) var(--d, 0s), transform 1s var(--ease) var(--d, 0s), filter 1s var(--ease) var(--d, 0s); }
+/* Hidden until revealed, only when JavaScript runs (it adds .in). Without
+   JavaScript nothing would ever reveal it, so the content just shows. */
+.js .reveal:not(.in) {
+  opacity: 0; transform: translateY(26px); filter: blur(6px);
+  visibility: hidden;   /* unseen content must not take keyboard focus */
+}
 .reveal.in { opacity: 1; transform: none; filter: none; }
 /* Allow the button hover transform to work once revealed */
 .cta.reveal.in, .ghost.reveal.in { transition: opacity 1s var(--ease) var(--d, 0s), transform .35s var(--ease), box-shadow .35s, filter 1s; }
@@ -256,7 +261,7 @@ footer { position: absolute; bottom: 24px; left: 0; right: 0; padding: 0 20px; f
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition-duration: .01s !important; transition-delay: 0s !important; }
-  .reveal, .secret-msg { filter: none; transform: none; }
+  .js .reveal:not(.in), .secret-msg { filter: none; transform: none; }
   .cloud { display: none; }
 }
 
