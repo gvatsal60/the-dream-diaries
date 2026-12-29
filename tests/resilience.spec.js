@@ -310,6 +310,88 @@ test.describe('when script.js cannot start', () => {
        });
 });
 
+test.describe('more failure cases', () => {
+  test.use({allowConsoleErrors : true});
+
+  test('a crash late in start-up (after reveals were set up) still falls ' +
+           'back to a readable page',
+       async ({page}) => {
+         await page.route(/\/scripts\/script\.js/, async (route) => {
+           const res = await route.fetch();
+           const code = (await res.text())
+                            .replace('window.__dreamReady = true;',
+                                     'throw new Error("late crash");');
+           await route.fulfill({response : res, body : code});
+         });
+         await page.goto('/');
+         await page.waitForLoadState('load');
+         await expect(page.locator('html')).not.toHaveClass(/\bjs\b/);
+         await expect(page.locator('#note')).toBeVisible();
+         await expect
+             .poll(() => page.locator('#note .note')
+                             .evaluate((el) => getComputedStyle(el).opacity))
+             .toBe('1');
+       });
+
+  test('an error after start-up does not undo the page', async ({page}) => {
+    await openSite(page);
+    await page.waitForLoadState('load');
+    await page.evaluate(
+        () => setTimeout(() => { throw new Error('later error'); }, 0));
+    await page.waitForTimeout(500);
+    await expect(page.locator('html')).toHaveClass(/\bjs\b/);
+    await expect(page.locator('#queen')).toBeHidden();
+    await enterDream(page);
+    await showSection(page, 'note');
+    await expect(page.locator('#note .note')).toBeVisible();
+  });
+
+  test('a slow script.js keeps the marker and the normal flow',
+       async ({page}) => {
+         await page.route(/\/scripts\/script\.js/, async (route) => {
+           await new Promise((r) => setTimeout(r, 1500));
+           await route.continue();
+         });
+         await page.goto('/');
+         await page.waitForLoadState('load');
+         expect(await page.evaluate(() => window.__dreamReady)).toBe(true);
+         await expect(page.locator('html')).toHaveClass(/\bjs\b/);
+         await expect(page.locator('#queen')).toBeHidden();
+         await enterDream(page);
+         await expect(page.locator('#queen')).toBeVisible();
+       });
+
+  test('if the stylesheet fails to load, the text is still readable and ' +
+           'the page still works',
+       async ({page}) => {
+         await page.route(/\/styles\/style\.css/,
+                          (route) => route.fulfill({status : 404, body : ''}));
+         await page.goto('/');
+         await page.waitForLoadState('load');
+         await expect(page.locator('#welcome h1')).toBeVisible();
+         await expect(page.locator('#note .note')).toBeVisible();
+         // The script still starts. (Tapping is not checked on a phone: with
+         // no stylesheet the sparkles canvas is unstyled and widens the
+         // layout, which is tracked in issue #20.)
+         expect(await page.evaluate(() => window.__dreamReady)).toBe(true);
+       });
+
+  test('a script that never ran leaves no WhatsApp or music controls broken',
+       async ({page}) => {
+         await page.route(/\/scripts\/script\.js/,
+                          (route) => route.fulfill({status : 404, body : ''}));
+         await page.goto('/');
+         await page.waitForLoadState('load');
+         // The closing link still has a valid static WhatsApp URL.
+         const href = await page.locator('#waHello').getAttribute('href');
+         expect(new URL(href).searchParams.get('text')).toBe('Hi ✨');
+         // Tapping buttons without the script does nothing harmful.
+         await page.locator('#enterBtn').click();
+         await page.locator('#musicBtn').click();
+         await expect(page.locator('#welcome h1')).toBeVisible();
+       });
+});
+
 test.describe('a page cached from before the head marker', () => {
   // Pre-change HTML has no inline marker script; the new stylesheet and
   // script must still give the normal locked, reveal-on-scroll flow.
