@@ -1,7 +1,7 @@
 // `make serve` (src/serve.py) is the documented way to preview the site.
 // It should serve a page that renders like the deployed one.
-const {test, expect, knownBug} = require('./support/fixtures');
-const {spawn} = require('child_process');
+const {test, expect} = require('./support/fixtures');
+const {spawn, spawnSync} = require('child_process');
 const path = require('path');
 
 let server;
@@ -57,7 +57,6 @@ test.describe('local preview server (make serve)', () => {
 
   test('the page starts with the doctype, not Jekyll front matter',
        async ({request}) => {
-         knownBug(12);
          const res = await request.get(`${baseUrl}/`);
          expect((await res.text()).trimStart().slice(0, 15).toLowerCase())
              .toBe('<!doctype html>');
@@ -65,7 +64,6 @@ test.describe('local preview server (make serve)', () => {
 
   test('the page renders in standards mode with no stray text', async (
                                                                     {page}) => {
-    knownBug(12);
     await page.goto(`${baseUrl}/`);
     expect(await page.evaluate(() => document.compatMode)).toBe('CSS1Compat');
     const stray = await page.evaluate(
@@ -73,5 +71,12 @@ test.describe('local preview server (make serve)', () => {
                   .filter((n) => n.nodeType === 3 && n.textContent.trim())
                   .map((n) => n.textContent.trim()));
     expect(stray).toEqual([]);
+  });
+
+  test('serve.py unit tests pass (unreadable files, revalidation)', () => {
+    const res =
+        spawnSync('python3', [ '-m', 'unittest', 'tests/serve_test.py' ],
+                  {cwd : path.join(__dirname, '..'), encoding : 'utf8'});
+    expect(res.status, res.stderr).toBe(0);
   });
 });
