@@ -77,7 +77,7 @@
 - 🎵 **Original music:** a soft music-box lullaby generated live with the Web Audio API. It only plays after a tap, so nothing autoplays and there's no licensing to worry about.
 - 💬 **WhatsApp in one tap:** place (with suggestions), date and time (past dates blocked) and an optional note open WhatsApp as a pre-filled message. No backend, no email service and no phone number in the code.
 - 🔁 **Replay:** relive the whole experience from the start with one tap.
-- ♿ **Accessible:** respects `prefers-reduced-motion`, keeps hidden content out of the tab order and screen readers until it's revealed, and has visible focus styles and ARIA labels.
+- ♿ **Accessible:** respects `prefers-reduced-motion`, keeps not-yet-revealed content out of the tab order and screen readers (when JavaScript runs; without it, everything is shown and readable), and has visible focus styles and ARIA labels.
 - 🪶 **Lightweight:** plain HTML, CSS and JavaScript. No framework and no build step.
 
 ## 🚀 Quick start

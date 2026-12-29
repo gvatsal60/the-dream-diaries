@@ -204,9 +204,128 @@ test.describe('without JavaScript', () => {
 });
 
 test.describe('with JavaScript', () => {
+  // Paint timing entries are not recorded while Playwright's fake clock is
+  // installed, so these tests use the real clock.
+  test.use({fixedNow : null});
+
   test('marks the page with the js class before the first paint',
        async ({page}) => {
+         await page.addInitScript(() => {
+           window.__jsMarkedAt = null;
+           new MutationObserver(() => {
+             const root = document.documentElement;
+             if (window.__jsMarkedAt === null && root &&
+                 root.classList.contains('js')) {
+               window.__jsMarkedAt = performance.now();
+             }
+           }).observe(document, {
+             attributes : true,
+             subtree : true,
+             attributeFilter : [ 'class' ]
+           });
+         });
          await page.goto('/');
          await expect(page.locator('html')).toHaveClass(/\bjs\b/);
+         const paint = await page.evaluate(
+             () => new Promise((resolve) => {
+               const find = () => performance.getEntriesByType('paint').find(
+                   (e) => e.name === 'first-paint');
+               const entry = find();
+               if (entry) {
+                 resolve(entry.startTime);
+                 return;
+               }
+               new PerformanceObserver(() =>
+                                           find() && resolve(find().startTime))
+                   .observe({type : 'paint', buffered : true});
+             }));
+         const markedAt = await page.evaluate(() => window.__jsMarkedAt);
+         expect(markedAt).not.toBeNull();
+         expect(markedAt).toBeLessThan(paint);
+         // And structurally: the marker script sits in <head>, before the
+         // stylesheet.
+         const order = await page.evaluate(() => {
+           const kinds = [];
+           for (const el of document.head.children) {
+             if (el.tagName === 'SCRIPT') {
+               kinds.push('script');
+             } else if (el.rel === 'stylesheet' &&
+                        el.href.includes('style.css')) {
+               kinds.push('style');
+             }
+           }
+           return kinds;
+         });
+         expect(order[0]).toBe('script');
+         expect(order).toContain('style');
        });
+
+  test('keeps the marker once start-up has finished', async ({page}) => {
+    await page.goto('/');
+    await page.waitForLoadState('load');
+    expect(await page.evaluate(() => window.__dreamReady)).toBe(true);
+    await expect(page.locator('html')).toHaveClass(/\bjs\b/);
+    await expect(page.locator('#queen')).toBeHidden();
+  });
+});
+
+test.describe('when script.js cannot start', () => {
+  test.use({allowConsoleErrors : true});
+
+  const expectReadable = async (page) => {
+    await page.waitForLoadState('load');
+    await expect(page.locator('html')).not.toHaveClass(/\bjs\b/);
+    for (const id of ['welcome', 'queen', 'appreciations', 'secret', 'meet',
+                      'note']) {
+      await expect(page.locator('#' + id)).toBeVisible();
+    }
+    // Content fades in (1s transition) once the marker is removed.
+    await expect
+        .poll(() => page.$$eval(
+                  '.reveal', (els) => els.filter((e) => {
+                                           const st = getComputedStyle(e);
+                                           return st.visibility === 'hidden' ||
+                                                  st.opacity !== '1';
+                                         })
+                                          .length))
+        .toBe(0);
+  };
+
+  test('falls back to a readable page if it fails to load', async ({page}) => {
+    await page.route(/\/scripts\/script\.js/,
+                     (route) => route.fulfill({status : 404, body : ''}));
+    await page.goto('/');
+    await expectReadable(page);
+  });
+
+  test('falls back to a readable page if it throws while starting',
+       async ({page}) => {
+         await page.route(/\/scripts\/script\.js/, (route) => route.fulfill({
+           status : 200,
+           contentType : 'application/javascript',
+           body : 'throw new Error("broken start-up");'
+         }));
+         await page.goto('/');
+         await expectReadable(page);
+       });
+});
+
+test.describe('a page cached from before the head marker', () => {
+  // Pre-change HTML has no inline marker script; the new stylesheet and
+  // script must still give the normal locked, reveal-on-scroll flow.
+  const legacy = (html) =>
+      html.replace(/<!-- Marks that JavaScript runs[\s\S]*?<\/script>\n/, '');
+
+  test('keeps the locked start and reveals', async ({page}) => {
+    await openSite(page, {transform : legacy});
+    expect(await page.evaluate(
+               () => [...document.head.querySelectorAll('script')].length))
+        .toBe(0);
+    await expect(page.locator('html')).toHaveClass(/\bjs\b/);
+    await expect(page.locator('#queen')).toBeHidden();
+    await expect(page.locator('#note .note')).not.toHaveClass(/\bin\b/);
+    await enterDream(page);
+    await showSection(page, 'note');
+    await expect(page.locator('#note .note')).toBeVisible();
+  });
 });

@@ -5,6 +5,10 @@
 (function() {
 'use strict';
 
+// Pages cached from before the <head> marker existed still need it for the
+// hide-until-revealed styles; add it as early as possible.
+document.documentElement.classList.add('js');
+
 var reduceMotion =
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 var $ = function(id) { return document.getElementById(id); };
@@ -595,4 +599,6 @@ if (!reduceMotion) {
   start();
 }
 window.scrollTo(0, 0);
+// Tells the fallback in <head> that start-up finished (see index.html).
+window.__dreamReady = true;
 })();
