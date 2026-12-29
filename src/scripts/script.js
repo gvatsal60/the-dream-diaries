@@ -35,6 +35,15 @@ function buildStars() {
 /* ---------- 2. Sparkle canvas (ambient particles + bursts) ---------- */
 var canvas = $('sparkles');
 var ctx = canvas.getContext('2d');
+// The stylesheet lays the canvas over the page (position: absolute). If it
+// failed to load, the canvas would sit in the page flow at viewport size x
+// pixel ratio, wider than a phone screen, so the browser zooms the page out,
+// resizes, and the canvas grows again. Skip the sparkles in that case.
+// (Stylesheets in <head> finish loading before this script runs.)
+if (ctx && getComputedStyle(canvas).position !== 'absolute') {
+  canvas.hidden = true;
+  ctx = null;
+}
 var particles = [];
 var running = false;
 var rafId = 0; // pending animation frame, if any

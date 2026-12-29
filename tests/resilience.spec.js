@@ -310,6 +310,30 @@ test.describe('when script.js cannot start', () => {
        });
 });
 
+test.describe('sparkles canvas with the stylesheet', () => {
+  test('covers the screen without taking space in the page', async ({page}) => {
+    await openSite(page);
+    const box = await page.evaluate(() => {
+      const c = document.getElementById('sparkles');
+      const r = c.getBoundingClientRect();
+      return {
+        hidden : c.hidden,
+        position : getComputedStyle(c).position,
+        w : Math.round(r.width),
+        h : Math.round(r.height),
+        vw : innerWidth,
+        vh : innerHeight,
+        scrollWidth : document.documentElement.scrollWidth,
+      };
+    });
+    expect(box.hidden).toBe(false);
+    expect(box.position).toBe('absolute');
+    expect(box.w).toBe(box.vw);
+    expect(box.h).toBe(box.vh);
+    expect(box.scrollWidth).toBeLessThanOrEqual(box.vw);
+  });
+});
+
 test.describe('more failure cases', () => {
   test.use({allowConsoleErrors : true});
 
@@ -370,11 +394,44 @@ test.describe('more failure cases', () => {
          await page.waitForLoadState('load');
          await expect(page.locator('#welcome h1')).toBeVisible();
          await expect(page.locator('#note .note')).toBeVisible();
-         // The script still starts. (Tapping is not checked on a phone: with
-         // no stylesheet the sparkles canvas is unstyled and widens the
-         // layout, which is tracked in issue #20.)
          expect(await page.evaluate(() => window.__dreamReady)).toBe(true);
+         // The sparkles are skipped, so nothing widens or zooms the page
+         // (issue #20).
+         await expect(page.locator('#sparkles')).toBeHidden();
+         const layout = await page.evaluate(
+             () => ({
+               width : innerWidth,
+               scrollWidth : document.documentElement.scrollWidth,
+             }));
+         expect(layout.width).toBe(412); // Pixel 7 width, not zoomed out
+         expect(layout.scrollWidth).toBeLessThanOrEqual(layout.width + 16);
+         // And the buttons can be tapped on a phone.
+         await page.locator('#enterBtn').click();
+         await expect(page.locator('body')).not.toHaveClass(/locked/);
+         await page.locator('#secretBtn').click();
+         await expect(page.locator('#secretMsg')).toHaveClass(/\bshow\b/);
        });
+
+  test.describe('without the stylesheet on a desktop', () => {
+    test.use({
+      viewport : {width : 1280, height : 800},
+      isMobile : false,
+      hasTouch : false,
+      deviceScaleFactor : 1
+    });
+
+    test('the sparkles are skipped and the page fits the window',
+         async ({page}) => {
+           await page.route(/\/styles\/style\.css/,
+                            (route) =>
+                                route.fulfill({status : 404, body : ''}));
+           await page.goto('/');
+           await page.waitForLoadState('load');
+           await expect(page.locator('#sparkles')).toBeHidden();
+           await page.locator('#enterBtn').click();
+           await expect(page.locator('body')).not.toHaveClass(/locked/);
+         });
+  });
 
   test('a script that never ran leaves no WhatsApp or music controls broken',
        async ({page}) => {
