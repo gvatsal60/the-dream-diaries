@@ -340,10 +340,19 @@ function showMeetError(text) {
   meetError.hidden = false;
 }
 
+// True when the chosen time has already started. The picker works in whole
+// minutes, so "min" alone would still allow the current minute after it has
+// begun; this compares against the exact current time instead.
+function isPastTime(value) {
+  var chosen = new Date(value).getTime();
+  return !isNaN(chosen) && chosen < Date.now();
+}
+
 function validateMeet() {
   var ok = true;
   [$('meetPlace'), meetTime].forEach(function(input) {
-    var valid = input.value.trim() !== '' && input.checkValidity();
+    var valid = input.value.trim() !== '' && input.checkValidity() &&
+                !(input === meetTime && isPastTime(input.value));
     input.setAttribute('aria-invalid', String(!valid));
     if (!valid && ok) {
       input.focus();
@@ -369,9 +378,14 @@ function showMeetSent(place, time) {
   burst(r.left + r.width / 2, r.top + r.height / 2);
 }
 
+// The earliest allowed time moves with the clock. Refresh it whenever it
+// matters, so a page left open for hours still rejects times that have passed.
+function refreshMinTime() { meetTime.min = localNow(); }
+
 meetForm.addEventListener('submit', function(event) {
   event.preventDefault();
   meetError.hidden = true;
+  refreshMinTime();
   if (!validateMeet()) {
     showMeetError('Bas jagah aur waqt choose kar lo. 🙂');
     return;
@@ -400,6 +414,7 @@ meetForm.addEventListener('input', function(event) {
 
 function resetMeet() {
   meetForm.reset();
+  refreshMinTime();
   if (meetWaLabel) {
     meetWaLabel.textContent = WA_LABEL;
   }
@@ -410,7 +425,14 @@ function resetMeet() {
       .forEach(function(el) { el.removeAttribute('aria-invalid'); });
 }
 
-meetTime.min = localNow();
+refreshMinTime();
+// Also whenever she opens the picker, so it does not offer times already
+// gone. Focus alone is not enough: the field can stay focused while time
+// passes and the picker is opened again by tap or keyboard. (The form has
+// novalidate, so a stale "min" can never block the submit handler, which
+// refreshes it before validating.)
+['focus', 'pointerdown', 'keydown'].forEach(function(
+    type) { meetTime.addEventListener(type, refreshMinTime); });
 
 /* ---------- 6. Optional music: an original lullaby, generated live ----------
    Web Audio only (no files, no licensing). Starts only after an explicit click.
